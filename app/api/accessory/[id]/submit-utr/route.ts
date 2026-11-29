@@ -40,7 +40,7 @@ export async function POST(
     const customer = await db.select().from(customers).where(eq(customers.id, user.customerId)).limit(1);
     if (customer.length > 0) {
       const c = customer[0];
-      await notifyAdmin({
+      await notifyAdmin(order[0].operator_id, {
         title: '📦 UPI Payment Claimed — Verify & Deliver',
         body: `${c.name} paid ₹${(order[0].amount / 100).toFixed(0)} for ${order[0].accessory_name} via UPI (UTR: ${utr}). Confirm it in PhonePe Business, then deliver.`,
         url: '/admin/deliveries',

@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
       next_debit_date: debitDate,
     }).returning();
 
-    await notifyAdmin({
+    await notifyAdmin(row.operator_id, {
       title: '🔁 New AutoPay request',
       body: `Make a QR in Collect:\nName: ${name}\nMobile: ${mobile}\nAmount: ₹${(amount / 100).toFixed(0)}\nFrequency: Monthly\nStart: ${autopayDateLabel(debitDate)}\nDuration: ${months} months\n(STB ${conn.stb_number}, ${plan.name})\nThen upload the QR in the admin panel.`,
       url: '/admin/autopay',
@@ -145,7 +145,7 @@ export async function PATCH(request: NextRequest) {
     if (action === 'registered') {
       if (row.status !== 'qr_ready') return NextResponse.json({ error: 'Nothing to confirm yet' }, { status: 409 });
       await db.update(autopaySubscriptions).set({ status: 'registered', updated_at: new Date() }).where(eq(autopaySubscriptions.id, id));
-      await notifyAdmin({
+      await notifyAdmin(row.operator_id, {
         title: '🔁 AutoPay registered',
         body: `${who} says they scanned the AutoPay QR (₹${(row.amount / 100).toFixed(0)}). Check it in Collect, then confirm in the admin panel.`,
         url: '/admin/autopay',
@@ -153,7 +153,7 @@ export async function PATCH(request: NextRequest) {
       });
     } else {
       await db.update(autopaySubscriptions).set({ status: 'cancelled', updated_at: new Date() }).where(eq(autopaySubscriptions.id, id));
-      await notifyAdmin({
+      await notifyAdmin(row.operator_id, {
         title: '🔁 AutoPay cancelled',
         body: `${who} cancelled AutoPay (₹${(row.amount / 100).toFixed(0)}). Stop this mandate in Collect too.`,
         url: '/admin/autopay',

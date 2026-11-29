@@ -1,6 +1,13 @@
 import { db } from './db';
 import { customers, customerConnections } from './db/schema';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, type SQL } from 'drizzle-orm';
+
+// Every lookup is limited to one operator (the site's subdomain) so a guest on
+// one operator's site can never find or recharge another operator's customer,
+// and soft-deleted customers are never matched.
+function customerScope(operatorId: string): SQL {
+  return and(eq(customers.operator_id, operatorId), isNull(customers.deleted_at))!;
+}
 
 export interface GuestCustomerMatch {
   customerId: string;
@@ -13,11 +20,11 @@ export interface GuestCustomerMatch {
   operator_id: string | null;
 }
 
-export async function findCustomerByStb(stbNumber: string): Promise<GuestCustomerMatch | null> {
+export async function findCustomerByStb(stbNumber: string, operatorId: string): Promise<GuestCustomerMatch | null> {
   const trimmed = stbNumber.trim();
   if (!trimmed) return null;
 
-  const primary = await db.select().from(customers).where(eq(customers.stb_number, trimmed)).limit(1);
+  const primary = await db.select().from(customers).where(and(eq(customers.stb_number, trimmed), customerScope(operatorId))).limit(1);
   if (primary.length > 0) {
     const c = primary[0];
     return {
@@ -34,7 +41,7 @@ export async function findCustomerByStb(stbNumber: string): Promise<GuestCustome
 
   const conn = await db.select().from(customerConnections).where(eq(customerConnections.stb_number, trimmed)).limit(1);
   if (conn.length > 0) {
-    const cust = await db.select().from(customers).where(eq(customers.id, conn[0].customer_id)).limit(1);
+    const cust = await db.select().from(customers).where(and(eq(customers.id, conn[0].customer_id), customerScope(operatorId))).limit(1);
     if (cust.length === 0) return null;
     return {
       customerId: cust[0].id,
@@ -51,11 +58,11 @@ export async function findCustomerByStb(stbNumber: string): Promise<GuestCustome
   return null;
 }
 
-export async function findCustomerByMobile(mobile: string): Promise<GuestCustomerMatch | null> {
+export async function findCustomerByMobile(mobile: string, operatorId: string): Promise<GuestCustomerMatch | null> {
   const trimmed = mobile.trim();
   if (!trimmed) return null;
 
-  const match = await db.select().from(customers).where(eq(customers.mobile, trimmed)).limit(1);
+  const match = await db.select().from(customers).where(and(eq(customers.mobile, trimmed), customerScope(operatorId))).limit(1);
   if (match.length === 0) return null;
 
   const c = match[0];
@@ -73,17 +80,17 @@ export async function findCustomerByMobile(mobile: string): Promise<GuestCustome
 
 // Accepts either an STB number or a 10-digit mobile number and resolves it
 // to the matching customer/connection.
-export async function findCustomerByStbOrMobile(identifier: string): Promise<GuestCustomerMatch | null> {
+export async function findCustomerByStbOrMobile(identifier: string, operatorId: string): Promise<GuestCustomerMatch | null> {
   const trimmed = identifier.trim();
   if (!trimmed) return null;
 
   const digitsOnly = /^\d{10}$/.test(trimmed);
   if (digitsOnly) {
-    const byMobile = await findCustomerByMobile(trimmed);
+    const byMobile = await findCustomerByMobile(trimmed, operatorId);
     if (byMobile) return byMobile;
   }
 
-  return findCustomerByStb(trimmed);
+  return findCustomerByStb(trimmed, operatorId);
 }
 
 export function maskName(name: string): string {

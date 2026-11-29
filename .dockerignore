@@ -34,6 +34,4 @@ coverage
 .cache
 drizzle
 README.md
-DOKPLOY_DEPLOYMENT.md
-SUPABASE_SETUP.md
-DEPLOYMENT_CHECKLIST.md
+docs

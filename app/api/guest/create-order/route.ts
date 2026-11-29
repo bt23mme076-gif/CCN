@@ -9,6 +9,9 @@ import { findCustomerByStbOrMobile } from '@/lib/guestLookup';
 import { buildUpiLink } from '@/lib/payments/upi';
 import { buildPayuTxnParams, isPayuEnabled } from '@/lib/payments/payu';
 import { rechargesPausedResponse } from '@/lib/rechargePause';
+import { getCurrentOperator } from '@/lib/db/tenant';
+import { quoteCoupon, saveCouponForOrder } from '@/lib/couponOrder';
+import { clientIp } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,14 +19,16 @@ const createOrderSchema = z.object({
   identifier: z.string().min(1),
   planId: z.string(),
   months: z.number().int().refine(isValidMonths, 'Invalid duration').optional(),
+  couponCode: z.string().trim().max(20).optional(), // today's TV-channel coupon
 });
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { identifier, planId, months = 1 } = createOrderSchema.parse(body);
+    const { identifier, planId, months = 1, couponCode } = createOrderSchema.parse(body);
 
-    const match = await findCustomerByStbOrMobile(identifier);
+    const operator = await getCurrentOperator();
+    const match = operator ? await findCustomerByStbOrMobile(identifier, operator.id) : null;
     if (!match) {
       return NextResponse.json({ error: 'Invalid STB or mobile number. Please check and try again.' }, { status: 404 });
     }
@@ -38,7 +43,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const plan = await db.select().from(plans).where(eq(plans.id, planId)).limit(1);
+    const plan = await db.select().from(plans).where(and(eq(plans.id, planId), eq(plans.operator_id, match.operator_id!))).limit(1);
     if (plan.length === 0 || !plan[0].is_active) {
       return NextResponse.json({ error: 'Plan not found or inactive' }, { status: 404 });
     }
@@ -74,6 +79,10 @@ export async function POST(request: NextRequest) {
     );
     const displayPlanName = months > 1 ? `${plan[0].name} (${months} Months)` : plan[0].name;
 
+    const coupon = await quoteCoupon(couponCode, clientIp(request), match.operator_id, match.customerId, finalPrice);
+    if ('response' in coupon) return coupon.response;
+    const amount = finalPrice - (coupon.quote?.discountPaise ?? 0);
+
     // Clean up stale unpaid attempts for the same plan/connection
     await db
       .update(recharges)
@@ -97,17 +106,22 @@ export async function POST(request: NextRequest) {
       plan_id: plan[0].id,
       plan_name: displayPlanName,
       duration_days: months > 1 ? finalDurationDays : null,
-      amount: finalPrice,
+      amount,
       status: 'pending',
     });
 
-    const upiLink = buildUpiLink(finalPrice, `${match.name} - ${displayPlanName}`);
+    if (coupon.quote) {
+      const failed = await saveCouponForOrder(coupon.quote, match.operator_id, match.customerId, rechargeId);
+      if (failed) return failed;
+    }
+
+    const upiLink = buildUpiLink(amount, `${match.name} - ${displayPlanName}`);
 
     const origin = request.nextUrl.origin;
     const payu = await isPayuEnabled(match.customerId)
       ? buildPayuTxnParams({
           txnid: rechargeId,
-          amountPaise: finalPrice,
+          amountPaise: amount,
           productinfo: displayPlanName,
           firstname: match.name,
           email: `${match.mobile}@ccn.atyant.in`,
@@ -122,7 +136,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       orderId: rechargeId,
       upiLink,
-      amount: finalPrice,
+      amount,
+      couponDiscount: coupon.quote?.discountPaise ?? 0,
       currency: 'INR',
       payu,
     });

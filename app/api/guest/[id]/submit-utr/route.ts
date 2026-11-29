@@ -33,7 +33,7 @@ export async function POST(
     const customer = await db.select().from(customers).where(eq(customers.id, recharge[0].customer_id)).limit(1);
     if (customer.length > 0) {
       const c = customer[0];
-      await notifyAdmin({
+      await notifyAdmin(recharge[0].operator_id, {
         title: '💳 UPI Payment Claimed — Verify & Activate',
         body: `${c.name} paid ₹${(recharge[0].amount / 100).toFixed(0)} for ${recharge[0].plan_name} via UPI (UTR: ${utr}, Quick Recharge). Confirm it in PhonePe Business, then activate.`,
         url: '/admin/pending',

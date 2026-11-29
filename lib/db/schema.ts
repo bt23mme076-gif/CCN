@@ -264,6 +264,7 @@ export const retrackRequests = pgTable('retrack_requests', {
 
 export const adminPushSubscriptions = pgTable('admin_push_subscriptions', {
   id: text('id').primaryKey(),
+  operator_id: text('operator_id').references(() => operators.id), // whose alerts this device receives; set on (re-)subscribe
   endpoint: text('endpoint').notNull().unique(),
   p256dh: text('p256dh').notNull(),
   auth: text('auth').notNull(),
@@ -393,4 +394,33 @@ export const autopaySubscriptions = pgTable('autopay_subscriptions', {
 }, (table) => ({
   customerIdx: index('autopay_customer_id_idx').on(table.customer_id),
   statusIdx: index('autopay_status_idx').on(table.status),
+}));
+
+// Daily coupon shown on the operator's local TV channel. The code itself is
+// never stored — it is derived from the operator id + IST date (lib/coupon.ts),
+// so it rotates at midnight on its own. This row only holds the operator's
+// on/off switch and discount terms; no row = coupons off.
+export const couponSettings = pgTable('coupon_settings', {
+  operator_id: text('operator_id').primaryKey().references(() => operators.id),
+  enabled: boolean('enabled').default(false).notNull(),
+  discount_percent: integer('discount_percent').default(5).notNull(),
+  max_discount_paise: integer('max_discount_paise').default(0).notNull(), // 0 = no cap
+  updated_at: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// One row per order a coupon was applied to. Only rows whose recharge ended up
+// paid/activated count toward the once-a-month limit, so an abandoned checkout
+// doesn't use up the customer's coupon.
+export const couponRedemptions = pgTable('coupon_redemptions', {
+  id: text('id').primaryKey(),
+  operator_id: text('operator_id').references(() => operators.id),
+  customer_id: text('customer_id').notNull().references(() => customers.id, { onDelete: 'cascade' }),
+  recharge_id: text('recharge_id').notNull().references(() => recharges.id, { onDelete: 'cascade' }),
+  code: text('code').notNull(),
+  discount_percent: integer('discount_percent').notNull(),
+  discount_paise: integer('discount_paise').notNull(),
+  created_at: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  customerIdx: index('coupon_redemptions_customer_id_idx').on(table.customer_id),
+  operatorIdx: index('coupon_redemptions_operator_id_idx').on(table.operator_id),
 }));

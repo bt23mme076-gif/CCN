@@ -27,7 +27,7 @@ export async function POST(
       return NextResponse.json({ error: 'Booking not found or already processed' }, { status: 400 });
     }
 
-    await notifyAdmin({
+    await notifyAdmin(booking.operator_id, {
       title: '📢 Live Ad Booking — UPI Claimed',
       body: `${booking.advertiser_name} paid ₹${(booking.amount / 100).toFixed(0)} for the ${booking.package_name} ad via UPI (UTR: ${utr}). Confirm in PhonePe Business, then approve.`,
       url: '/admin/stream-ads',

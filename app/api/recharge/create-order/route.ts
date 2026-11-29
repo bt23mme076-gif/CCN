@@ -10,6 +10,8 @@ import { calcDurationPricing, isValidMonths } from '@/lib/planDuration';
 import { buildUpiLink } from '@/lib/payments/upi';
 import { buildPayuTxnParams, isPayuEnabled } from '@/lib/payments/payu';
 import { rechargesPausedResponse } from '@/lib/rechargePause';
+import { quoteCoupon, saveCouponForOrder } from '@/lib/couponOrder';
+import { clientIp } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,13 +19,14 @@ const createOrderSchema = z.object({
   planId: z.string(),
   connectionId: z.string().optional(), // 'primary' or customer_connections.id
   months: z.number().int().refine(isValidMonths, 'Invalid duration').optional(),
+  couponCode: z.string().trim().max(20).optional(), // today's TV-channel coupon
 });
 
 export async function POST(request: NextRequest) {
   try {
     const user = await requireCustomerAuth();
     const body = await request.json();
-    const { planId, connectionId, months = 1 } = createOrderSchema.parse(body);
+    const { planId, connectionId, months = 1, couponCode } = createOrderSchema.parse(body);
 
     const targetCustomerId = user.customerId;
     // Resolve which STB this recharge is for
@@ -88,10 +91,15 @@ export async function POST(request: NextRequest) {
     );
     const displayPlanName = months > 1 ? `${plan[0].name} (${months} Months)` : plan[0].name;
 
+    // Daily coupon: discount on the plan price only, never on a bundled due.
+    const coupon = await quoteCoupon(couponCode, clientIp(request), customer[0].operator_id, targetCustomerId, finalPrice);
+    if ('response' in coupon) return coupon.response;
+    const planAmount = finalPrice - (coupon.quote?.discountPaise ?? 0);
+
     // Bundle any pre-existing due into this same payment instead of forcing
     // a separate transaction — customer pays plan + due together in one go.
     const dueAmountPaise = customer[0].outstanding_balance > 0 ? customer[0].outstanding_balance * 100 : 0;
-    const totalAmount = finalPrice + dueAmountPaise;
+    const totalAmount = planAmount + dueAmountPaise;
 
     // Clean up stale unpaid attempts for the same plan/connection.
     await db
@@ -121,6 +129,11 @@ export async function POST(request: NextRequest) {
       status: 'pending',
     });
 
+    if (coupon.quote) {
+      const failed = await saveCouponForOrder(coupon.quote, customer[0].operator_id, targetCustomerId, rechargeId);
+      if (failed) return failed;
+    }
+
     const upiLink = buildUpiLink(totalAmount, `${customer[0].name} - ${displayPlanName}`);
 
     const origin = request.nextUrl.origin;
@@ -142,7 +155,8 @@ export async function POST(request: NextRequest) {
       orderId: rechargeId,
       upiLink,
       amount: totalAmount,
-      planAmount: finalPrice,
+      planAmount,
+      couponDiscount: coupon.quote?.discountPaise ?? 0,
       dueAmount: dueAmountPaise,
       currency: 'INR',
       payu,

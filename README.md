@@ -1,224 +1,80 @@
 # CableEasy - Cable Operator Recharge Portal
 
-A complete full-stack cable operator recharge portal built with Next.js 14, TypeScript, PostgreSQL, and Razorpay.
-
-## Features
-
-### Customer Portal
-- User registration with mobile number and 4-digit PIN
-- Secure login with JWT authentication
-- Browse and select cable plans
-- Online payment via Razorpay
-- View recharge history
-- Track active plan and expiry date
-
-### Admin Panel
-- Operator login
-- Dashboard with key metrics (pending activations, revenue, customers)
-- Activate paid recharges
-- View all recharges with search and filters
-- Manage customers
-- Create and manage plans (show/hide)
+A multi-tenant recharge portal for cable TV operators. Each operator is served on its own subdomain (e.g. `ccn.atyant.in`); customers recharge plans online, operators manage everything from an admin panel, and a super-admin manages operators.
 
 ## Tech Stack
 
-- **Frontend**: Next.js 14 (App Router), TypeScript, Tailwind CSS
-- **Backend**: Next.js API Routes
-- **Database**: PostgreSQL with Drizzle ORM
-- **Authentication**: JWT in httpOnly cookies, bcrypt for PIN hashing
-- **Payments**: Razorpay
-- **Fonts**: DM Sans (body), Syne (headings)
+- **Framework**: Next.js 16 (App Router, `proxy.ts` for request handling), React 18, TypeScript, Tailwind CSS
+- **Database**: PostgreSQL (Supabase) with Drizzle ORM
+- **Auth**: JWT in httpOnly cookies, bcrypt for PINs/passwords
+- **Payments**: PayU, with a manual UPI + UTR fallback (toggleable globally or per customer)
+- **Notifications**: Web push (VAPID), Telegram, email via Resend
+
+## Features
+
+**Customers** — register/login with mobile + 4-digit PIN, buy plans and à-la-carte channels, multiple connections (STBs), pay dues, autopay, accessories, recharge history and receipts, Hindi/English UI. Guests can recharge by STB/mobile without logging in.
+
+**Operator admin** (`/admin`) — pending activations, recharges, customers (price overrides, discounts, dues, notes, PIN reset), plans and channels, expiring plans, revenue and expenses, accessories and deliveries, advertisements and stream ads, autopay, employees, recharge pause per MSO, settings, and a **daily coupon** (`/admin/coupon`): an auto-generated code that changes at midnight IST, shown on the operator's local channel, giving customers a configurable % off a plan or Quick Recharge once per calendar month.
+
+**Super admin** (`/superadmin`) — manage operators and branding, PayU toggle, trash/restore, run pending schema migrations from the browser.
+
+## Project Layout
+
+```
+app/              Pages and API routes (app/api/**)
+components/       Shared React components
+lib/              Auth, DB (lib/db), payments (lib/payments), push, receipts, i18n
+proxy.ts          Resolves operator subdomain, bearer-token fallback, route guards
+scripts/
+  migrations/     One-off, idempotent schema/data scripts (run via npm scripts)
+  tools/          Admin utilities (create/check admin, change password, DB check)
+docs/             Historical setup, deployment and feature notes
+```
 
 ## Environment Variables
 
-Create a `.env` file in the root directory with the following variables:
+Copy `.env.example` to `.env` and fill in:
 
-```env
-DATABASE_URL=postgresql://user:password@localhost:5432/cableeasy
-RAZORPAY_KEY_ID=rzp_test_xxxxx
-RAZORPAY_KEY_SECRET=xxxxx
-JWT_SECRET=your-super-secret-jwt-key-change-this
-NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_test_xxxxx
-```
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection string (Supabase pooler on `:6543` is supported) |
+| `JWT_SECRET` | Long random string for signing auth tokens |
+| `NEXT_PUBLIC_APP_URL` | Public base URL |
+| `PAYU_MERCHANT_KEY`, `PAYU_SALT` | PayU credentials (leave empty to use UPI only) |
+| `RESEND_API_KEY`, `PAYMENT_ALERT_EMAIL`, `EMAIL_FROM` | Payment alert emails (optional) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Telegram admin alerts (optional) |
+| `CRON_SECRET` | Auth for `/api/cron/*` (expiry reminders) |
+| `VAPID_PRIVATE_KEY` | Web push (optional) |
+| `DEFAULT_OPERATOR_SUBDOMAIN` | Operator used on `localhost` / bare domains (default `ccn`) |
 
-## Setup Instructions
-
-### 1. Install Dependencies
+## Setup
 
 ```bash
 npm install
-```
-
-### 2. Set Up Database
-
-Make sure PostgreSQL is running and create a database:
-
-```sql
-CREATE DATABASE cableeasy;
-```
-
-### 3. Run Migrations
-
-Generate and run database migrations:
-
-```bash
 npm run db:generate
 npm run db:migrate
-```
-
-### 4. Seed Database
-
-Seed the database with initial plans and admin user:
-
-```bash
-npm run db:seed
-```
-
-This will create:
-- 5 cable plans (Basic, ALL in ONE, Gold, Platinum, ALL in ONE 3M)
-- Admin user with credentials:
-  - Username: `admin`
-  - Password: `admin123`
-
-### 5. Run Development Server
-
-```bash
+npm run db:seed      # sample plans + an admin user — change its password immediately
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## Database Schema
-
-### customers
-- id (text, primary key)
-- name (text)
-- mobile (text, unique)
-- stb_number (text)
-- area (text)
-- pin_hash (text)
-- created_at (timestamp)
-
-### plans
-- id (text, primary key)
-- name (text)
-- price (integer, in paise)
-- duration_days (integer)
-- channels (text array)
-- is_popular (boolean)
-- is_active (boolean)
-- created_at (timestamp)
-
-### recharges
-- id (text, primary key)
-- customer_id (text, foreign key)
-- plan_id (text, foreign key)
-- plan_name (text)
-- amount (integer, in paise)
-- status (text: 'pending' | 'paid' | 'activated' | 'failed')
-- razorpay_order_id (text)
-- razorpay_payment_id (text)
-- razorpay_signature (text)
-- paid_at (timestamp)
-- activated_at (timestamp)
-- activated_by (text)
-- expires_at (timestamp)
-- created_at (timestamp)
-
-### admins
-- id (text, primary key)
-- username (text, unique)
-- password_hash (text)
-- created_at (timestamp)
-
-## API Routes
-
-### Customer Authentication
-- `POST /api/auth/register` - Register new customer
-- `POST /api/auth/login` - Customer login
-- `POST /api/auth/logout` - Logout
-- `GET /api/auth/me` - Get current customer
-
-### Plans
-- `GET /api/plans` - Get all active plans (public)
-
-### Recharge
-- `POST /api/recharge/create-order` - Create Razorpay order (auth required)
-- `POST /api/recharge/verify-payment` - Verify payment (auth required)
-- `GET /api/recharge/history` - Get recharge history (auth required)
-
-### Admin Authentication
-- `POST /api/admin/login` - Admin login
-- `POST /api/admin/logout` - Admin logout
-
-### Admin Operations
-- `GET /api/admin/stats` - Get dashboard stats
-- `GET /api/admin/recharges` - Get all recharges (with filters)
-- `POST /api/admin/recharges/[id]/activate` - Activate a recharge
-- `GET /api/admin/customers` - Get all customers (with search)
-- `GET /api/admin/plans` - Get all plans
-- `POST /api/admin/plans` - Create new plan
-- `PATCH /api/admin/plans/[id]` - Toggle plan active status
-
-### Webhooks
-- `POST /api/razorpay/webhook` - Razorpay webhook for payment updates
+Open http://localhost:3000. Admin panel: `/admin/login`. Super admin: `/superadmin/login` (create one with `npm run create-super-admin`).
 
 ## Scripts
 
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm start` - Start production server
-- `npm run lint` - Run ESLint
-- `npm run db:generate` - Generate Drizzle migrations
-- `npm run db:migrate` - Run database migrations
-- `npm run db:seed` - Seed database with initial data
-- `npm run db:studio` - Open Drizzle Studio
-
-## Design System
-
-### Colors
-- Brand Navy: `#1a1a2e`
-- Accent Red: `#e63946`
-- Accent Blue: `#457b9d`
-- Success Green: `#2d6a4f`
-- Background: `#ffffff`
-- Gray 1: `#f8f8f6`
-- Gray 2: `#ededeb`
-
-### Status Badges
-- Pending: Amber background
-- Paid: Blue background
-- Activated: Green background
-- Failed: Red background
+- `dev`, `build`, `start`, `lint` — standard Next.js
+- `db:generate`, `db:migrate`, `db:seed`, `db:studio` — Drizzle
+- `add-*`, `fix-*`, `backfill-*` — idempotent one-off migrations in `scripts/migrations/`. Most are also bundled into the super-admin "Run migrations" action.
+- `create-admin`, `check-admin`, `change-admin-password`, `create-super-admin`, `delete-super-admin` — tools in `scripts/tools/`
 
 ## Payment Flow
 
-1. Customer selects a plan
-2. Frontend calls `/api/recharge/create-order` to create Razorpay order
-3. Razorpay checkout modal opens
-4. Customer completes payment
-5. Frontend calls `/api/recharge/verify-payment` to verify signature
-6. Recharge status updated to 'paid'
-7. Admin activates the recharge from admin panel
-8. Recharge status updated to 'activated' with expiry date
+1. Customer picks a plan; the create-order route makes a `pending` recharge.
+2. If PayU is enabled, the customer is sent to PayU; the callback/webhook verifies the hash and marks it `paid`. Otherwise the customer pays by UPI and submits the UTR.
+3. The admin verifies the payment and activates the recharge from `/admin/pending`, which sets the expiry (chained after any still-active plan).
 
-## Security Features
+## Deployment
 
-- JWT tokens stored in httpOnly cookies
-- PIN hashing with bcrypt (10 rounds)
-- Razorpay signature verification
-- Protected routes with middleware
-- Input validation with Zod
-- SQL injection prevention with Drizzle ORM
-
-## Production Deployment
-
-1. Set up PostgreSQL database
-2. Configure environment variables
-3. Run migrations: `npm run db:migrate`
-4. Seed database: `npm run db:seed`
-5. Build: `npm run build`
-6. Start: `npm start`
+Runs on Vercel (`vercel.json`) or self-hosted via Docker / Dokploy (`Dockerfile`, `docker-compose.yml`, `nginx.conf`). See `docs/` for detailed deployment notes.
 
 ## License
 

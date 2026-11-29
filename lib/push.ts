@@ -48,14 +48,18 @@ export async function sendPushToCustomer(customerId: string, payload: PushPayloa
 
 // Every admin alert channel at once — browser push + Telegram. Awaited by
 // callers so Vercel doesn't freeze the function before they're delivered.
-export async function notifyAdmin(payload: PushPayload) {
-  await Promise.allSettled([sendPushToAdmin(payload), sendTelegramAlert(payload)]);
+// Push goes only to the admins of `operatorId`, so one operator's admins never
+// see another operator's customers. Telegram goes to the platform-wide
+// TELEGRAM_CHAT_ID (the platform owner), unchanged.
+export async function notifyAdmin(operatorId: string | null, payload: PushPayload) {
+  await Promise.allSettled([sendPushToAdmin(operatorId, payload), sendTelegramAlert(payload)]);
 }
 
-export async function sendPushToAdmin(payload: PushPayload) {
+export async function sendPushToAdmin(operatorId: string | null, payload: PushPayload) {
   try {
-    if (!vapidReady()) return;
-    const subs = await db.select().from(adminPushSubscriptions);
+    // No operator → no tenant to route to; never fall back to "everyone".
+    if (!operatorId || !vapidReady()) return;
+    const subs = await db.select().from(adminPushSubscriptions).where(eq(adminPushSubscriptions.operator_id, operatorId));
     if (subs.length === 0) return;
     const gone = await sendToAll(subs, payload, 'Admin');
     if (gone.length > 0) await db.delete(adminPushSubscriptions).where(inArray(adminPushSubscriptions.id, gone));

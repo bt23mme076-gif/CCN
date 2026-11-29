@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       status: 'pending',
     });
 
-    await notifyAdmin({
+    await notifyAdmin(c.operator_id, {
       title: '📺 Retrack Request',
       body: `${c.name} (STB: ${body.stb_number || c.stb_number}) has requested a retrack`,
       url: '/admin/retrack',

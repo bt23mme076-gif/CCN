@@ -147,6 +147,34 @@ export async function POST() {
     await migrationClient`CREATE INDEX IF NOT EXISTS autopay_status_idx ON autopay_subscriptions (status);`;
     log.push('autopay_subscriptions table: ok');
 
+    await migrationClient`ALTER TABLE admin_push_subscriptions ADD COLUMN IF NOT EXISTS operator_id TEXT REFERENCES operators(id);`;
+    log.push('admin_push_subscriptions.operator_id column: ok');
+
+    await migrationClient`
+      CREATE TABLE IF NOT EXISTS coupon_settings (
+        operator_id TEXT PRIMARY KEY REFERENCES operators(id),
+        enabled BOOLEAN NOT NULL DEFAULT false,
+        discount_percent INTEGER NOT NULL DEFAULT 5,
+        max_discount_paise INTEGER NOT NULL DEFAULT 0,
+        updated_at TIMESTAMP NOT NULL DEFAULT now()
+      );
+    `;
+    await migrationClient`
+      CREATE TABLE IF NOT EXISTS coupon_redemptions (
+        id TEXT PRIMARY KEY,
+        operator_id TEXT REFERENCES operators(id),
+        customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+        recharge_id TEXT NOT NULL REFERENCES recharges(id) ON DELETE CASCADE,
+        code TEXT NOT NULL,
+        discount_percent INTEGER NOT NULL,
+        discount_paise INTEGER NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT now()
+      );
+    `;
+    await migrationClient`CREATE INDEX IF NOT EXISTS coupon_redemptions_customer_id_idx ON coupon_redemptions (customer_id);`;
+    await migrationClient`CREATE INDEX IF NOT EXISTS coupon_redemptions_operator_id_idx ON coupon_redemptions (operator_id);`;
+    log.push('daily coupon tables: ok');
+
     return NextResponse.json({ success: true, log });
   } catch (error) {
     console.error('Run migrations error:', error);

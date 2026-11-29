@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { formatCurrency } from '@/lib/utils';
 import UpiPaymentModal from '@/components/UpiPaymentModal';
 import { launchPayu, PayuLaunchParams } from '@/lib/payments/payuClient';
+import CouponInput from '@/components/CouponInput';
+import { couponDiscountPaise, type AppliedCoupon } from '@/lib/couponMath';
 
 interface Plan {
   id: string;
@@ -42,6 +44,7 @@ export default function QuickRechargeModal({ isOpen, onClose }: QuickRechargeMod
   const [plansLoading, setPlansLoading] = useState(false);
   const [payingPlanId, setPayingPlanId] = useState<string | null>(null);
   const [payOrder, setPayOrder] = useState<{ orderId: string; upiLink: string; amount: number } | null>(null);
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -53,6 +56,7 @@ export default function QuickRechargeModal({ isOpen, onClose }: QuickRechargeMod
       setMatch(null);
       setPlans([]);
       setPayOrder(null);
+      setCoupon(null);
     }
   }, [isOpen]);
 
@@ -126,7 +130,7 @@ export default function QuickRechargeModal({ isOpen, onClose }: QuickRechargeMod
       const orderRes = await fetch('/api/guest/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: identifier.trim(), planId, months: 1 }),
+        body: JSON.stringify({ identifier: identifier.trim(), planId, months: 1, ...(coupon ? { couponCode: coupon.code } : {}) }),
       });
       const orderData = await orderRes.json();
       if (!orderRes.ok) {
@@ -283,7 +287,7 @@ export default function QuickRechargeModal({ isOpen, onClose }: QuickRechargeMod
                 </button>
               )}
               <button
-                onClick={() => { setStep('stb'); setMatch(null); setError(''); }}
+                onClick={() => { setStep('stb'); setMatch(null); setError(''); setCoupon(null); }}
                 className="w-full text-center text-sm text-blue-300/70 hover:text-white transition-colors"
               >
                 Not you? Try a different number
@@ -293,6 +297,7 @@ export default function QuickRechargeModal({ isOpen, onClose }: QuickRechargeMod
 
           {step === 'plan' && (
             <div className="space-y-3">
+              <CouponInput applied={coupon} onChange={setCoupon} identifier={identifier.trim()} disabled={payingPlanId !== null} />
               {plansLoading ? (
                 <div className="text-center py-10">
                   <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin mx-auto" />
@@ -327,9 +332,12 @@ export default function QuickRechargeModal({ isOpen, onClose }: QuickRechargeMod
                         <p className="text-xs text-blue-300/70 mt-1">{plan.duration_days} days validity</p>
                       </div>
                       <div className="text-right flex-shrink-0">
+                        {coupon && (
+                          <p className="text-[11px] text-gray-400 line-through">{formatCurrency(plan.price)}</p>
+                        )}
                         <p className="font-black text-lg text-transparent bg-clip-text"
                           style={{ backgroundImage: 'linear-gradient(90deg, #ff8fa3, #ffb703)' }}>
-                          {formatCurrency(plan.price)}
+                          {formatCurrency(plan.price - (coupon ? couponDiscountPaise(plan.price, coupon.percent, coupon.maxDiscountPaise) : 0))}
                         </p>
                         {payingPlanId === plan.id && <p className="text-[11px] text-gray-400">Starting...</p>}
                       </div>

@@ -6,6 +6,8 @@ import { calcDurationPricing } from '@/lib/planDuration';
 import UpiPaymentModal from '@/components/UpiPaymentModal';
 import { launchPayu, PayuLaunchParams } from '@/lib/payments/payuClient';
 import { PremiumModal, PremiumButton } from '@/components/PortalUI';
+import CouponInput from '@/components/CouponInput';
+import { couponDiscountPaise, type AppliedCoupon } from '@/lib/couponMath';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -40,6 +42,10 @@ export default function PaymentModal({
   // The customer's still-running base plan on this connection, if any — a new
   // plan bought now is queued after it, so we say so before they pay.
   const [currentPlan, setCurrentPlan] = useState<{ name: string; expires_at: string } | null>(null);
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+
+  // A coupon belongs to one checkout — clear it when the modal closes.
+  useEffect(() => { if (!isOpen) setCoupon(null); }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -72,6 +78,8 @@ export default function PaymentModal({
     months,
     discounts[months] || 0
   );
+  const couponDiscount = coupon ? couponDiscountPaise(displayPrice, coupon.percent, coupon.maxDiscountPaise) : 0;
+  const payablePlanPrice = displayPrice - couponDiscount;
 
   const handlePayment = async () => {
     try {
@@ -80,7 +88,7 @@ export default function PaymentModal({
       const orderResponse = await fetch('/api/recharge/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId: plan.id, connectionId: connectionId || 'primary', months }),
+        body: JSON.stringify({ planId: plan.id, connectionId: connectionId || 'primary', months, ...(coupon ? { couponCode: coupon.code } : {}) }),
       });
 
       if (!orderResponse.ok) {
@@ -150,13 +158,18 @@ export default function PaymentModal({
         {row('Plan', `${plan.name}${months > 1 ? ` (${months} Months)` : ''}`)}
         {row('Duration', `${displayDurationDays} days`)}
         {row('STB Number', <span className="font-mono">{stbNumber}</span>)}
-        {dueAmount > 0 && row('Plan Amount', formatCurrency(displayPrice))}
+        {(dueAmount > 0 || couponDiscount > 0) && row('Plan Amount', formatCurrency(displayPrice))}
+        {couponDiscount > 0 && row(`Coupon (${coupon!.percent}% off)`, `−${formatCurrency(couponDiscount)}`, 'text-green-400')}
         {dueAmount > 0 && row('Outstanding Due', formatCurrency(dueAmount * 100), 'text-red-300')}
+      </div>
+
+      <div className="mb-5">
+        <CouponInput applied={coupon} onChange={setCoupon} disabled={loading} />
       </div>
 
       <div className="flex justify-between items-end mb-1">
         <span className="text-sm uppercase tracking-wider font-semibold text-gray-400">Total Amount</span>
-        <span className="text-3xl font-extrabold text-white">{formatCurrency(displayPrice + dueAmount * 100)}</span>
+        <span className="text-3xl font-extrabold text-white">{formatCurrency(payablePlanPrice + dueAmount * 100)}</span>
       </div>
       {dueAmount > 0 && (
         <p className="text-xs text-gray-400 mb-1">Your due amount is included in this payment — both are cleared in a single transaction.</p>

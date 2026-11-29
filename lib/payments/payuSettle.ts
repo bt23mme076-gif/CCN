@@ -34,7 +34,7 @@ export async function settlePayuResult(fields: Record<string, string>): Promise<
       const order = updated[0];
       const customer = await db.select().from(customers).where(eq(customers.id, order.customer_id)).limit(1);
       if (customer.length > 0) {
-        await notifyAdmin({
+        await notifyAdmin(order.operator_id, {
           title: '📦 Payment Received — Verify & Deliver',
           body: `${customer[0].name} paid ₹${(order.amount / 100).toFixed(0)} for ${order.accessory_name} via PayU. Please deliver.`,
           url: '/admin/deliveries',
@@ -64,7 +64,7 @@ export async function settlePayuResult(fields: Record<string, string>): Promise<
 
     if (success && updated.length > 0) {
       const booking = updated[0];
-      await notifyAdmin({
+      await notifyAdmin(booking.operator_id, {
         title: '📢 Live Ad Booking — Payment Received',
         body: `${booking.advertiser_name} paid ₹${(booking.amount / 100).toFixed(0)} for the ${booking.package_name} ad via PayU. Please review the banner and approve.`,
         url: '/admin/stream-ads',
@@ -98,7 +98,7 @@ export async function settlePayuResult(fields: Record<string, string>): Promise<
 
     const customer = await db.select().from(customers).where(eq(customers.id, recharge.customer_id)).limit(1);
     if (customer.length > 0) {
-      await notifyAdmin({
+      await notifyAdmin(recharge.operator_id, {
         title: '💳 Payment Received — Verify & Activate',
         body: `${customer[0].name} paid ₹${(recharge.amount / 100).toFixed(0)} for ${recharge.plan_name} via PayU. Please activate.`,
         url: '/admin/pending',
