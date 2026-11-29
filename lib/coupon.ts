@@ -44,6 +44,29 @@ export function dailyCouponCode(operatorId: string, date = istDate()): string {
   return code;
 }
 
+/** Start of the next IST day (UTC) — when today's code stops working. */
+export function nextIstMidnight(now = new Date()): Date {
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + 1) - IST_OFFSET_MS);
+}
+
+/**
+ * Secret key in the TV overlay link (/tv/coupon?key=…). Anyone with the link
+ * can read today's code, so it's only shared with whoever runs the channel.
+ * Derived, not stored: it changes only if JWT_SECRET changes.
+ */
+export function tvOverlayKey(operatorId: string): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET is not set');
+  return crypto.createHmac('sha256', secret).update(`tv-overlay:${operatorId}`).digest('hex').slice(0, 32);
+}
+
+export function isValidTvOverlayKey(operatorId: string, key: string): boolean {
+  const expected = Buffer.from(tvOverlayKey(operatorId));
+  const given = Buffer.from(key);
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
+
 export function normalizeCouponCode(input: string): string {
   return input.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }

@@ -5,6 +5,7 @@ import { formatCurrency, formatDateTime } from '@/lib/utils';
 
 interface CouponData {
   todayCode: string;
+  overlayKey: string;
   date: string;
   settings: { enabled: boolean; percent: number; maxDiscountPaise: number };
   month: { uses: number; discountPaise: number };
@@ -31,7 +32,7 @@ export default function CouponPage() {
   const [maxRupees, setMaxRupees] = useState('0');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -70,12 +71,11 @@ export default function CouponPage() {
     }
   };
 
-  const copyCode = async () => {
-    if (!data) return;
+  const copyText = async (text: string, label: string) => {
     try {
-      await navigator.clipboard.writeText(data.todayCode);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      await navigator.clipboard.writeText(text);
+      setCopied(label);
+      setTimeout(() => setCopied(null), 1500);
     } catch { /* clipboard unavailable */ }
   };
 
@@ -113,8 +113,8 @@ export default function CouponPage() {
         <p className="text-xs font-bold uppercase tracking-widest text-orange-300 mb-2">Today&apos;s code · {dateLabel}</p>
         <p className="font-mono text-5xl sm:text-6xl font-black text-white tracking-[0.2em] mb-4 break-all">{data.todayCode}</p>
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <button onClick={copyCode} className="btn-gradient text-sm px-5 py-2.5">
-            {copied ? 'Copied ✓' : 'Copy code'}
+          <button onClick={() => copyText(data.todayCode, 'code')} className="btn-gradient text-sm px-5 py-2.5">
+            {copied === 'code' ? 'Copied ✓' : 'Copy code'}
           </button>
           <span className="px-3 py-1.5 rounded-full text-xs font-bold"
             style={data.settings.enabled
@@ -124,6 +124,47 @@ export default function CouponPage() {
           </span>
         </div>
         <p className="text-xs text-gray-400 mt-4">A new code is made automatically at 12:00 AM every night. Yesterday&apos;s code stops working.</p>
+      </div>
+
+      {/* TV overlay links */}
+      <div className="rounded-2xl p-5 sm:p-6 space-y-4" style={cardStyle}>
+        <div>
+          <h2 className="text-white font-semibold">📺 Show it on the channel automatically</h2>
+          <p className="text-sm text-gray-400 mt-1">
+            Add one of these links to your playout software (OBS: <span className="text-gray-300">Sources → + → Browser</span>, width 1920, height 1080).
+            The code on screen changes by itself at midnight and disappears when the coupon is switched off.
+          </p>
+        </div>
+        {([
+          { id: 'slide', title: 'Full-screen slide', hint: 'Show for 8–10 seconds between programmes or in ad breaks.' },
+          { id: 'ticker', title: 'Scrolling ticker', hint: 'Transparent bar at the bottom — put it as the top layer over the programme.' },
+        ] as const).map((o) => {
+          const url = `${typeof window !== 'undefined' ? window.location.origin : ''}/tv/coupon?key=${data.overlayKey}&style=${o.id}`;
+          return (
+            <div key={o.id} className="rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+              <p className="text-sm font-semibold text-white">{o.title}</p>
+              <p className="text-[11px] text-gray-500 mb-2">{o.hint}</p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input readOnly value={url} onFocus={(e) => e.target.select()}
+                  className="flex-1 min-w-0 px-3 py-2 rounded-lg text-xs text-gray-300 font-mono outline-none" style={inputStyle} />
+                <div className="flex gap-2 flex-shrink-0">
+                  <button onClick={() => copyText(url, o.id)} className="btn-gradient text-xs px-4 py-2">
+                    {copied === o.id ? 'Copied ✓' : 'Copy link'}
+                  </button>
+                  <a href={url} target="_blank" rel="noopener noreferrer"
+                    className="text-xs px-4 py-2 rounded-lg text-gray-200 hover:text-white flex items-center"
+                    style={{ border: '1px solid rgba(255,255,255,0.15)' }}>
+                    Preview
+                  </a>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        <p className="text-[11px] text-gray-500">
+          Add <span className="font-mono text-gray-400">&amp;lang=en</span> to a link for English text (default is Hindi).
+          Keep these links private — anyone with the link can see today&apos;s code.
+        </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

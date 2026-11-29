@@ -4,7 +4,7 @@ import { requireAdminAuth } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { couponRedemptions, couponSettings, customers, recharges } from '@/lib/db/schema';
 import { and, desc, eq, gte, inArray } from 'drizzle-orm';
-import { dailyCouponCode, getCouponTerms, istDate, istMonthStart, USED_STATUSES } from '@/lib/coupon';
+import { dailyCouponCode, getCouponTerms, istDate, istMonthStart, tvOverlayKey, USED_STATUSES } from '@/lib/coupon';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,6 +48,7 @@ export async function GET() {
 
     return NextResponse.json({
       todayCode: dailyCouponCode(admin.operatorId),
+      overlayKey: tvOverlayKey(admin.operatorId),
       date: istDate(),
       settings: terms,
       month: {
