@@ -15,7 +15,8 @@ const POSITIONS: ChromaPosition[] = ['br', 'bl', 'tr', 'tl', 'center'];
 //   /tv/coupon?key=…&style=slide   full-screen slide (1920×1080)
 //   /tv/coupon?key=…&style=ticker  transparent scrolling bar at the bottom
 //   /tv/coupon?key=…&style=chroma  green screen with just the code box, for chroma key
-//       &pos=br|bl|tr|tl|center    where the box sits (default br = bottom-right)
+//       &pos=tl|tr|bl|br|center    where the box sits (default tl = top-left; the
+//                                  bottom of the screen carries the scrolling ads)
 //       &label=off                 only the code, without "आज का कूपन • 5% छूट"
 //   &lang=en                       English text instead of Hindi
 export default async function TvCouponPage({
@@ -29,7 +30,7 @@ export default async function TvCouponPage({
       overlayKey={key}
       style={STYLES.includes(style as OverlayStyle) ? (style as OverlayStyle) : 'slide'}
       lang={lang === 'en' ? 'en' : 'hi'}
-      pos={POSITIONS.includes(pos as ChromaPosition) ? (pos as ChromaPosition) : 'br'}
+      pos={POSITIONS.includes(pos as ChromaPosition) ? (pos as ChromaPosition) : 'tl'}
       showLabel={label !== 'off'}
     />
   );

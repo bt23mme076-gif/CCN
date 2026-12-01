@@ -136,7 +136,7 @@ export default function CouponPage() {
           </p>
         </div>
         {([
-          { id: 'chroma', title: 'Green screen (chroma key)', hint: 'Whole screen green with only the code box in the bottom-right corner. Remove the green with a chroma key filter.' },
+          { id: 'chroma', title: 'Green screen (chroma key)', hint: 'Whole screen green with only the code box in the top-left corner (clear of the scrolling ads at the bottom). Remove the green with a chroma key filter.' },
           { id: 'slide', title: 'Full-screen slide', hint: 'Show for 8–10 seconds between programmes or in ad breaks.' },
           { id: 'ticker', title: 'Scrolling ticker', hint: 'Transparent bar at the bottom — put it as the top layer over the programme.' },
         ] as const).map((o) => {
@@ -164,7 +164,7 @@ export default function CouponPage() {
         })}
         <p className="text-[11px] text-gray-500">
           Add <span className="font-mono text-gray-400">&amp;lang=en</span> to a link for English text (default is Hindi).
-          Green screen: add <span className="font-mono text-gray-400">&amp;pos=bl</span>, <span className="font-mono text-gray-400">tr</span>, <span className="font-mono text-gray-400">tl</span> or <span className="font-mono text-gray-400">center</span> to move the box,
+          Green screen: add <span className="font-mono text-gray-400">&amp;pos=center</span>, <span className="font-mono text-gray-400">tr</span>, <span className="font-mono text-gray-400">bl</span> or <span className="font-mono text-gray-400">br</span> to move the box,
           or <span className="font-mono text-gray-400">&amp;label=off</span> to show only the code.
           Keep these links private — anyone with the link can see today&apos;s code.
         </p>
