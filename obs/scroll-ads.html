@@ -5,7 +5,7 @@
 <title>Scroll Ads</title>
 <!--
   ============================================================
-   चैनल के नीचे चलने वाले स्क्रॉल ऐड (OBS के लिए)
+   चैनल के नीचे चलने वाले विज्ञापन (OBS के लिए)
   ============================================================
 
    OBS में कैसे लगाएँ:
@@ -13,37 +13,46 @@
      2. "Local file" पर tick करो और यह फ़ाइल चुनो
      3. Width 1920, Height 1080 रखो
      4. इस source को सबसे ऊपर वाली layer में रखो
-        (बैकग्राउंड transparent है, सिर्फ नीचे की पट्टी दिखेगी)
+        (बैकग्राउंड transparent है — सिर्फ नीचे का विज्ञापन दिखेगा)
 
    ऐड बदलने हों तो:
-     - नीचे "ADS" वाली लिस्ट में ऐड जोड़ो, हटाओ या बदलो
+     - नीचे "ADS" वाली लिस्ट में ऐड जोड़ो / हटाओ / बदलो
      - फ़ाइल save करो
      - OBS में source पर right-click → Properties → "Refresh cache of current page"
 
-   हर ऐड का रंग और एनिमेशन अपने आप बदलता रहता है।
-   लगातार दो ऐड कभी एक जैसे नहीं दिखते।
+   हर ऐड 8 अलग डिज़ाइनों में से किसी एक में आता है, और हर बार रंग भी बदलता है:
+     burst · kinetic · neon · cube · gold · crash · deck · festival
+   लगातार आने वाले ऐड कभी एक जैसे डिज़ाइन में नहीं आते।
+
+   कोई एक डिज़ाइन देखना हो तो फ़ाइल को Chrome में खोलकर पते के आखिर में
+   #style=neon (या कोई और नाम) लगाओ।
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;800&family=Noto+Sans+Devanagari:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800;900&family=Noto+Sans+Devanagari:wght@600;700;800;900&display=swap" rel="stylesheet">
 <script>
 /* ==========================================================
    ✏️  यहाँ अपने ऐड लिखो
    ----------------------------------------------------------
-   icon    : नाम के आगे वाला निशान (emoji), जैसे 🏫 🛍️ 📱 🍬 💊 👗
-   name    : दुकान या स्कूल का नाम (बाएँ बॉक्स में दिखेगा)
-   text    : ऐड का मैटर (पट्टी में चलेगा)
-   phone   : फ़ोन नंबर (अलग से चमकता दिखेगा), न हो तो हटा दो
-   address : पता, न हो तो हटा दो
-   repeat  : (optional) यह ऐड लगातार कितनी बार चले, default नीचे SETTINGS में
-   theme   : (optional) हमेशा एक ही रंग चाहिए तो नाम लिखो:
-             sunset, ocean, royal, cherry, gold, midnight, candy, steel, coral, sky
+   icon    : नाम के साथ वाला निशान (emoji), जैसे 🏫 🛍️ 📱 🍬 💊 👗 🏥 🍽️
+   name    : दुकान / स्कूल का नाम
+   text    : ऐड का मैटर। अलग-अलग बातें • से अलग करो —
+             कुछ डिज़ाइन हर बात को अलग लाइन की तरह बड़ा दिखाते हैं
+   phone   : फ़ोन नंबर (न हो तो लाइन हटा दो)
+   address : पता (न हो तो लाइन हटा दो)
+
+   (optional)
+   style   : हमेशा एक ही डिज़ाइन चाहिए तो नाम लिखो:
+             burst, kinetic, neon, cube, gold, crash, deck, festival
+   theme   : हमेशा एक ही रंग चाहिए तो नाम लिखो:
+             sunset, ocean, royal, cherry, night, aqua, candy, fire, violet, rose
+   repeat  : यह ऐड कितनी बार चले (नहीं लिखा तो नीचे SETTINGS वाला)
    ========================================================== */
 const ADS = [
   {
     icon: '🏫',
     name: 'सरस्वती पब्लिक स्कूल',
-    text: 'नए सत्र 2026-27 के लिए एडमिशन शुरू — नर्सरी से 12वीं तक • स्मार्ट क्लास • बस सुविधा उपलब्ध',
+    text: 'नए सत्र 2026-27 के लिए एडमिशन शुरू • नर्सरी से 12वीं तक • स्मार्ट क्लास • बस सुविधा उपलब्ध',
     phone: '98765 43210',
     address: 'स्टेशन रोड',
   },
@@ -57,7 +66,7 @@ const ADS = [
   {
     icon: '📱',
     name: 'राज मोबाइल शॉप',
-    text: 'नए मोबाइल, एक्सेसरीज़ और रिपेयरिंग • आसान EMI उपलब्ध',
+    text: 'नए मोबाइल और एक्सेसरीज़ • हर तरह की रिपेयरिंग • आसान EMI उपलब्ध',
     phone: '99887 76655',
   },
 ];
@@ -66,105 +75,259 @@ const ADS = [
    ⚙️  SETTINGS (ज़रूरत हो तभी बदलना)
    ========================================================== */
 const SETTINGS = {
-  repeat: 2,          // हर ऐड लगातार कितनी बार चले, फिर अगला ऐड
-  speed: 220,         // चलने की स्पीड (ज़्यादा = तेज़), 150–300 ठीक रहता है
-  barHeight: 9,       // पट्टी की ऊँचाई (स्क्रीन का %), 7–12 ठीक रहता है
+  repeat: 2,          // हर ऐड कितनी बार चले, फिर अगला ऐड
+  speed: 240,         // पट्टी चलने की स्पीड (ज़्यादा = तेज़), 180–320 ठीक रहता है
+  bottomGap: 20,      // विज्ञापन स्क्रीन के नीचे से कितना ऊपर रहे (0 = बिल्कुल नीचे)
   gapSeconds: 1,      // एक ऐड जाने के बाद अगला आने में कितने सेकंड
   shuffle: false,     // true = ऐड random क्रम में, false = लिस्ट के क्रम में
   greenScreen: false, // true = पीछे हरा (#00FF00) बैकग्राउंड, अगर chroma key से हटाना हो
+  styles: ['burst', 'kinetic', 'neon', 'cube', 'gold', 'crash', 'deck', 'festival'],
+                      // कोई डिज़ाइन पसंद न हो तो यहाँ से उसका नाम हटा दो
 };
 </script>
 <style>
-  :root { --h: 9vh; }
+  * { box-sizing: border-box; }
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
   body.green { background: #00ff00; }
 
-  #stage { position: fixed; left: 0; right: 0; bottom: 0; height: var(--h); }
-
-  .bar {
-    position: absolute; inset: 0; display: flex; align-items: stretch; overflow: hidden;
-    font-family: 'Poppins', 'Noto Sans Devanagari', 'Nirmala UI', sans-serif;
-    color: var(--fg);
-    background: linear-gradient(90deg, var(--c1), var(--c2));
-    will-change: transform, opacity, clip-path;
+  /* Everything is designed at 1920×1080 and scaled to the real window. */
+  #stage {
+    position: fixed; left: 0; top: 0; width: 1920px; transform-origin: 0 0;
+    font-family: 'Poppins', 'Noto Sans Devanagari', 'Nirmala UI', sans-serif; color: #fff;
   }
-  .bar::before, .bar::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+  .scene { position: absolute; left: 0; right: 0; }
 
-  /* ---------- Background styles ---------- */
-  .bg-flow { background: linear-gradient(90deg, var(--c1), var(--c2), var(--c1)); background-size: 200% 100%; animation: flow 6s linear infinite; }
-  @keyframes flow { to { background-position: -200% 0; } }
+  /* ---------- shared pieces ---------- */
+  .w { display: inline-block; margin-right: .28em; }
+  .w:last-child { margin-right: 0; }
+  .particle { position: absolute; pointer-events: none; z-index: 20; border-radius: 50%; }
+  .confetti { position: absolute; pointer-events: none; z-index: 20; width: 11px; height: 18px; border-radius: 2px; }
+  .star { position: absolute; pointer-events: none; z-index: 20; font-size: 24px; color: #fff6c8; text-shadow: 0 0 10px #ffd700, 0 0 20px #ffb300; }
 
-  .bg-stripes::before {
-    background: repeating-linear-gradient(-45deg, rgba(255,255,255,.10) 0 2vh, transparent 2vh 4vh);
-    background-size: 5.657vh 5.657vh; animation: stripes 1.2s linear infinite;
+  .track { position: relative; overflow: hidden; height: 100%; flex: 1 1 auto; min-width: 0; }
+  .ticker {
+    position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; gap: 30px;
+    white-space: nowrap; font-size: 44px; font-weight: 700; will-change: transform;
+    text-shadow: 0 2px 8px rgba(0,0,0,.45);
   }
-  @keyframes stripes { to { background-position: 5.657vh 0; } }
-
-  .bg-glass { background: rgba(12, 12, 28, .86); }
-  .bg-glass::after { inset: 0 0 auto 0; height: .45vh; background: linear-gradient(90deg, var(--c1), var(--glow), var(--c2)); }
-
-  .bg-neon { background: #0b0b1a; animation: neon 1.8s ease-in-out infinite; }
-  @keyframes neon {
-    0%, 100% { box-shadow: inset 0 0 0 .3vh var(--glow), inset 0 0 1.2vh var(--glow); }
-    50%      { box-shadow: inset 0 0 0 .3vh var(--glow), inset 0 0 3vh var(--glow); }
+  .ticker .alt { color: var(--g); }
+  .ticker .sep { font-size: .7em; opacity: .9; color: var(--c); }
+  .ticker .nm  { color: var(--g); font-weight: 900; }
+  .chip {
+    display: inline-block; padding: 4px 26px; border-radius: 999px; font-weight: 900;
+    background: var(--c); color: var(--cink); text-shadow: none;
   }
 
-  .bg-shine::before {
-    background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.45) 50%, transparent 60%);
-    transform: translateX(-100%); animation: shine 3.2s ease-in-out infinite;
-  }
-  @keyframes shine { 60%, 100% { transform: translateX(100%); } }
+  @keyframes flow    { to { background-position: -300% 0; } }
+  @keyframes shine   { 0% { transform: translateX(-150%) skewX(-20deg); } 55%, 100% { transform: translateX(400%) skewX(-20deg); } }
+  @keyframes pulse   { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+  @keyframes ring    { 0%, 55%, 100% { transform: rotate(0); } 10% { transform: rotate(-16deg); } 20% { transform: rotate(16deg); } 30% { transform: rotate(-12deg); } 40% { transform: rotate(10deg); } }
+  @keyframes ripple  { from { transform: scale(1); opacity: .8; } to { transform: scale(1.9); opacity: 0; } }
+  @keyframes foil    { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+  @keyframes wave    { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+  @keyframes stripes { to { background-position: 62.2px 0; } }
+  @keyframes drift   { to { background-position: -48px 0; } }
 
-  .bg-dots::before {
-    background: radial-gradient(circle, rgba(255,255,255,.16) 18%, transparent 20%);
-    background-size: 2.4vh 2.4vh; animation: dots 3s linear infinite;
+  /* ========== 1. BURST ========== */
+  .s-burst { height: 104px; }
+  .s-burst .bar {
+    position: absolute; inset: 0; display: flex; overflow: hidden;
+    background: linear-gradient(90deg, var(--a), var(--b), var(--a)); background-size: 300% 100%;
+    animation: flow 9s linear infinite; box-shadow: 0 -6px 30px rgba(0,0,0,.35);
   }
-  @keyframes dots { to { background-position: -2.4vh 0; } }
+  .s-burst .bar::after {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 25%; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); animation: shine 4.5s ease-in-out infinite;
+  }
+  .s-burst .streak {
+    position: absolute; top: 50%; left: 0; width: 460px; height: 6px; margin-top: -3px; border-radius: 6px; z-index: 6;
+    background: linear-gradient(90deg, transparent, #fff, var(--c)); box-shadow: 0 0 18px #fff, 0 0 44px var(--c);
+  }
+  .s-burst .title {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 4;
+    font-size: 64px; font-weight: 900; text-shadow: 0 4px 18px rgba(0,0,0,.4); white-space: nowrap;
+  }
+  .s-burst .title .w:nth-child(even) { color: var(--c); }
+  .s-burst .tag {
+    position: relative; z-index: 3; flex: 0 0 auto; display: flex; align-items: center; gap: 16px;
+    padding: 0 62px 0 22px; background: var(--deep); font-size: 38px; font-weight: 800; white-space: nowrap;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%);
+  }
+  .s-burst .tag .ic {
+    width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; font-size: 36px;
+    background: var(--c); animation: pulse 1.4s ease-in-out infinite;
+  }
+  .s-burst .track { margin-left: 10px; }
 
-  /* ---------- Name badge styles ---------- */
-  .badge {
-    position: relative; z-index: 2; flex: 0 0 auto; display: flex; align-items: center; gap: .45em;
-    padding: 0 1.4em 0 1em; font-weight: 800; font-size: calc(var(--h) * .40); white-space: nowrap;
-    background: var(--accent); color: var(--accent-fg);
+  /* ========== 2. KINETIC ========== */
+  .s-kinetic { height: 112px; }
+  .s-kinetic .bar {
+    position: absolute; inset: 0; overflow: hidden; background: linear-gradient(100deg, var(--a), var(--b));
+    box-shadow: 0 -6px 30px rgba(0,0,0,.35);
   }
-  .badge-ribbon { clip-path: polygon(0 0, 100% 0, calc(100% - 1.6vh) 100%, 0 100%); padding-right: 2.2em; }
-  .badge-pill   { margin: 1.1vh 0 1.1vh 1vh; border-radius: 99px; }
-  .badge-block  { box-shadow: .6vh 0 0 rgba(0,0,0,.25); }
-  .badge-arrow  { clip-path: polygon(0 0, calc(100% - 2vh) 0, 100% 50%, calc(100% - 2vh) 100%, 0 100%); padding-right: 2.4em; }
+  .s-kinetic .bar::before {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(-45deg, rgba(255,255,255,.09) 0 22px, transparent 22px 44px);
+    background-size: 62.2px 62.2px; animation: stripes 1.4s linear infinite;
+  }
+  .s-kinetic .orb {
+    position: absolute; left: 22px; top: 14px; width: 84px; height: 84px; border-radius: 50%; z-index: 3;
+    display: grid; place-items: center; font-size: 46px; background: var(--c); box-shadow: 0 0 0 6px rgba(255,255,255,.25);
+  }
+  .s-kinetic .orb::before, .s-kinetic .orb::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--c); animation: ripple 1.8s ease-out infinite;
+  }
+  .s-kinetic .orb::after { animation-delay: .9s; }
+  .s-kinetic .lines { position: absolute; left: 132px; right: 30px; top: 0; bottom: 0; overflow: hidden; }
+  .s-kinetic .line {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+    font-size: 52px; font-weight: 800; text-shadow: 0 3px 14px rgba(0,0,0,.4);
+  }
+  .s-kinetic .line > span { display: inline-block; }
+  .s-kinetic .line.name {
+    font-size: 64px; font-weight: 900; text-shadow: none; color: transparent;
+    background: linear-gradient(90deg, #fff 30%, var(--c) 50%, #fff 70%); background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; animation: foil 2.6s linear infinite;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,.55));
+  }
+  .s-kinetic .line.phone > span {
+    padding: 6px 40px; border-radius: 999px; background: var(--c); color: var(--cink); text-shadow: none;
+    font-size: 56px; font-weight: 900; animation: ring 1.3s ease-in-out infinite;
+  }
 
-  .icon { display: inline-block; font-size: 1.15em; }
-  .icon-wiggle { animation: wiggle 1.6s ease-in-out infinite; }
-  .icon-bounce { animation: hop 1.2s ease-in-out infinite; }
-  .icon-spin   { animation: spin 4s linear infinite; }
-  .icon-pulse  { animation: pulse 1.1s ease-in-out infinite; }
-  @keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
-  @keyframes hop    { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-18%); } }
-  @keyframes spin   { to { transform: rotate(360deg); } }
-  @keyframes pulse  { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+  /* ========== 3. NEON ========== */
+  .s-neon { height: 100px; }
+  .s-neon .frame {
+    position: absolute; inset: 0; background: linear-gradient(90deg, var(--a), var(--g), var(--b), var(--a));
+    background-size: 300% 100%; animation: flow 3s linear infinite; box-shadow: 0 0 24px var(--a), 0 0 8px var(--g);
+  }
+  .s-neon .inner {
+    position: absolute; inset: 4px; display: flex; align-items: center; overflow: hidden;
+    background: radial-gradient(ellipse at 15% 50%, #1d1240 0%, #05050f 70%);
+  }
+  .s-neon .sign {
+    flex: 0 0 auto; padding: 0 34px 0 30px; font-size: 46px; font-weight: 900; white-space: nowrap; color: #fff;
+    text-shadow: 0 0 4px #fff, 0 0 12px var(--g), 0 0 26px var(--a), 0 0 46px var(--a);
+  }
+  .s-neon .divider { flex: 0 0 auto; width: 4px; height: 62%; border-radius: 4px; background: var(--g); box-shadow: 0 0 10px var(--g), 0 0 24px var(--a); }
+  .s-neon .track { margin-left: 28px; }
+  .s-neon .ticker { color: #fff; text-shadow: 0 0 8px var(--b), 0 0 18px var(--b); }
+  .s-neon .ticker .sep { color: var(--g); }
+  .s-neon .chip { background: transparent; color: #fff; border: 3px solid var(--g); box-shadow: 0 0 10px var(--g), inset 0 0 10px var(--g); animation: pulse 1.2s ease-in-out infinite; }
 
-  /* ---------- Scrolling text ---------- */
-  .track { position: relative; z-index: 1; flex: 1 1 auto; overflow: hidden; }
-  .scroller {
-    position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; gap: 1.1em;
-    white-space: nowrap; font-size: calc(var(--h) * .46); font-weight: 600; will-change: transform;
+  /* ========== 4. CUBE ========== */
+  .s-cube { height: 104px; display: flex; }
+  .s-cube .box {
+    position: relative; z-index: 3; flex: 0 0 104px; height: 104px; display: grid; place-items: center; font-size: 56px;
+    background: var(--c); box-shadow: 8px 0 20px rgba(0,0,0,.35);
   }
-  .sep { opacity: .7; font-size: .8em; }
-  .phone {
-    font-weight: 800; padding: .12em .75em; border-radius: 99px;
-    background: var(--accent); color: var(--accent-fg);
+  .s-cube .area {
+    position: relative; flex: 1 1 auto; overflow: hidden; perspective: 700px; transform-origin: 0 50%;
+    background: linear-gradient(90deg, var(--a), var(--b));
   }
-  .address { font-weight: 600; opacity: .95; }
+  .s-cube .area::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle, rgba(255,255,255,.14) 18%, transparent 20%); background-size: 24px 24px;
+    animation: drift 3s linear infinite;
+  }
+  .s-cube .face {
+    position: absolute; inset: 0 36px; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+    font-size: 50px; font-weight: 800; text-shadow: 0 3px 12px rgba(0,0,0,.45); backface-visibility: hidden;
+  }
+  .s-cube .face > span { display: inline-block; }
+  .s-cube .face.name { font-size: 60px; font-weight: 900; color: var(--g); }
+  .s-cube .face.phone > span { padding: 4px 38px; border-radius: 999px; background: var(--c); color: var(--cink); text-shadow: none; font-weight: 900; animation: ring 1.3s ease-in-out infinite; }
+  .s-cube .progress { position: absolute; left: 0; bottom: 0; height: 6px; width: 100%; background: var(--g); transform-origin: 0 50%; box-shadow: 0 0 12px var(--g); z-index: 2; }
 
-  .fx-plain  .msg { text-shadow: 0 .25vh .6vh rgba(0,0,0,.35); }
-  .fx-glow   .msg { text-shadow: 0 0 .8vh var(--glow), 0 0 1.8vh var(--glow); }
-  .fx-shimmer .msg {
-    background: linear-gradient(90deg, var(--fg) 35%, var(--glow) 50%, var(--fg) 65%);
-    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-    animation: shimmer 2.4s linear infinite;
+  /* ========== 5. GOLD ========== */
+  .s-gold { height: 100px; }
+  .s-gold .body {
+    position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden;
+    background: linear-gradient(180deg, #1f1706 0%, #050402 50%, #1f1706 100%);
   }
-  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
-  .fx-bold   .msg { font-weight: 800; letter-spacing: .02em; }
-  .fx-pulse  .phone { animation: pulse 1s ease-in-out infinite; display: inline-block; }
+  .s-gold .gl {
+    position: absolute; left: 0; right: 0; height: 4px; z-index: 3;
+    background: linear-gradient(90deg, #7a5c12, #ffd700, #fff7cc, #ffd700, #7a5c12); background-size: 200% 100%;
+    animation: flow 3s linear infinite; box-shadow: 0 0 14px rgba(255,215,0,.7);
+  }
+  .s-gold .gl.top { top: 0; } .s-gold .gl.bot { bottom: 0; }
+  .s-gold .icon { flex: 0 0 auto; margin-left: 30px; font-size: 46px; filter: drop-shadow(0 0 10px #ffd700); }
+  .s-gold .name {
+    flex: 0 0 auto; padding: 0 26px 0 18px; font-size: 52px; font-weight: 900; white-space: nowrap; color: transparent;
+    background: linear-gradient(110deg, #a07a1a 20%, #fff6c8 40%, #ffd700 50%, #a07a1a 70%); background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; animation: foil 3.5s linear infinite;
+  }
+  .s-gold .gsep { flex: 0 0 auto; color: #ffd700; font-size: 26px; text-shadow: 0 0 10px #ffd700; }
+  .s-gold .track { margin-left: 26px; }
+  .s-gold .ticker { color: #f6e7b6; }
+  .s-gold .ticker .alt, .s-gold .ticker .sep { color: #ffd700; }
+  .s-gold .chip { background: linear-gradient(90deg, #b8860b, #ffd700, #b8860b); color: #1a1200; }
+
+  /* ========== 6. CRASH ========== */
+  .s-crash { height: 104px; }
+  .s-crash .pl, .s-crash .pr { position: absolute; top: 0; bottom: 0; width: 50%; box-shadow: 0 -6px 24px rgba(0,0,0,.35); }
+  .s-crash .pl { left: 0;  background: linear-gradient(90deg, var(--deep), var(--a)); }
+  .s-crash .pr { right: 0; background: linear-gradient(90deg, var(--b), var(--deep)); }
+  .s-crash .flash { position: absolute; inset: 0; z-index: 6; background: #fff; opacity: 0; pointer-events: none; }
+  .s-crash .content { position: absolute; inset: 0; z-index: 4; overflow: hidden; }
+  .s-crash .title {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+    font-size: 66px; font-weight: 900; text-shadow: 0 4px 18px rgba(0,0,0,.4);
+  }
+  .s-crash .row { position: absolute; inset: 0; display: flex; align-items: center; }
+  .s-crash .track { margin-left: 30px; }
+  .s-crash .call {
+    flex: 0 0 auto; height: 100%; display: flex; align-items: center; gap: 14px; padding: 0 36px 0 62px;
+    background: var(--c); color: var(--cink); font-size: 44px; font-weight: 900; white-space: nowrap;
+    clip-path: polygon(34px 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .s-crash .call .ic { display: inline-block; animation: ring 1.2s ease-in-out infinite; }
+
+  /* ========== 7. DECK ========== */
+  .s-deck { height: 150px; }
+  .s-deck .bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 86px; z-index: 2; display: flex; overflow: hidden;
+    background: linear-gradient(90deg, var(--deep) 0%, var(--a) 35%, var(--b) 100%); box-shadow: 0 -6px 24px rgba(0,0,0,.35);
+  }
+  .s-deck .bar::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--c); }
+  .s-deck .track { margin: 0 36px; }
+  .s-deck .ticker { font-size: 42px; }
+  .s-deck .prog { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; background: var(--g); transform-origin: 0 50%; box-shadow: 0 0 8px var(--g); z-index: 3; }
+  .s-deck .tabwrap, .s-deck .callwrap { position: absolute; bottom: 86px; z-index: 1; }
+  .s-deck .tabwrap { left: 44px; }
+  .s-deck .callwrap { right: 44px; }
+  .s-deck .tab, .s-deck .call {
+    position: relative; height: 62px; display: flex; align-items: center; padding: 0 44px; overflow: hidden;
+    transform: skewX(-16deg); font-weight: 900; white-space: nowrap;
+  }
+  .s-deck .tab { background: var(--c); color: var(--cink); font-size: 38px; }
+  .s-deck .call { background: var(--deep); color: #fff; font-size: 34px; box-shadow: inset 0 4px 0 var(--g); }
+  .s-deck .tab::after {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 30%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); animation: shine 3s ease-in-out infinite;
+  }
+  .s-deck .tin { display: flex; align-items: center; gap: 14px; transform: skewX(16deg); }
+  .s-deck .ring { display: inline-block; animation: ring 1.2s ease-in-out infinite; }
+
+  /* ========== 8. FESTIVAL ========== */
+  .s-festival { height: 104px; }
+  .s-festival .bar {
+    position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden;
+    background: linear-gradient(90deg, var(--a), var(--b), var(--c), var(--a)); background-size: 300% 100%;
+    animation: flow 7s linear infinite; box-shadow: 0 -6px 24px rgba(0,0,0,.35);
+  }
+  .s-festival .bar::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle, rgba(255,255,255,.22) 16%, transparent 18%); background-size: 24px 24px;
+    animation: drift 2.5s linear infinite;
+  }
+  .s-festival .name {
+    position: relative; z-index: 2; flex: 0 0 auto; margin-left: 20px; padding: 8px 32px; border-radius: 999px;
+    background: var(--deep); font-size: 40px; font-weight: 900; white-space: nowrap; box-shadow: 0 0 0 4px rgba(255,255,255,.4);
+  }
+  .s-festival .name .w { animation: wave 1.2s ease-in-out infinite; }
+  .s-festival .track { position: relative; z-index: 2; height: 74px; margin: 0 20px 0 18px; border-radius: 999px; background: rgba(0,0,0,.3); }
+  .s-festival .ticker { padding-left: 10px; }
 </style>
 </head>
 <body>
@@ -172,136 +335,531 @@ const SETTINGS = {
 
 <script>
 (() => {
-  // Colour themes. "glow" is a bright colour used on the dark styles.
-  const THEMES = {
-    sunset:   { c1: '#ff512f', c2: '#dd2476', accent: '#ffd200', accentFg: '#3a0a00', fg: '#ffffff', glow: '#ffd200' },
-    ocean:    { c1: '#0052d4', c2: '#4364f7', accent: '#ffdd00', accentFg: '#002a6b', fg: '#ffffff', glow: '#4fc3f7' },
-    royal:    { c1: '#41295a', c2: '#7f00ff', accent: '#ff9ff3', accentFg: '#2b0040', fg: '#ffffff', glow: '#d580ff' },
-    cherry:   { c1: '#9d0208', c2: '#e63946', accent: '#ffffff', accentFg: '#9d0208', fg: '#ffffff', glow: '#ff4d6d' },
-    gold:     { c1: '#f7971e', c2: '#ffd200', accent: '#1a1a2e', accentFg: '#ffd200', fg: '#1a1a2e', glow: '#ffd200' },
-    midnight: { c1: '#0f2027', c2: '#2c5364', accent: '#00e5ff', accentFg: '#00222b', fg: '#ffffff', glow: '#00e5ff' },
-    candy:    { c1: '#ff0080', c2: '#7928ca', accent: '#ffffff', accentFg: '#7928ca', fg: '#ffffff', glow: '#ff4fd8' },
-    steel:    { c1: '#232526', c2: '#414345', accent: '#ffc107', accentFg: '#232526', fg: '#ffffff', glow: '#ffc107' },
-    coral:    { c1: '#ff7e5f', c2: '#feb47b', accent: '#2d1b69', accentFg: '#ffffff', fg: '#2d1b00', glow: '#ff9a76' },
-    sky:      { c1: '#1e3c72', c2: '#2a5298', accent: '#ff6b6b', accentFg: '#ffffff', fg: '#ffffff', glow: '#ff6b6b' },
-  };
-
-  const BACKGROUNDS = ['bg-flow', 'bg-stripes', 'bg-glass', 'bg-neon', 'bg-shine', 'bg-dots'];
-  const BADGES = ['badge-ribbon', 'badge-pill', 'badge-block', 'badge-arrow'];
-  const ICONS = ['icon-wiggle', 'icon-bounce', 'icon-spin', 'icon-pulse'];
-  const TEXT_FX = ['fx-plain', 'fx-glow', 'fx-shimmer', 'fx-bold', 'fx-pulse'];
-
-  // How the bar comes in and goes out.
-  const ENTRANCES = {
-    slideUp:      { kf: [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], ms: 650, easing: 'cubic-bezier(.2,.9,.3,1.15)' },
-    flipUp:       { kf: [{ transform: 'perspective(40vh) rotateX(-95deg)', opacity: 0 }, { transform: 'perspective(40vh) rotateX(0)', opacity: 1 }], ms: 800, easing: 'cubic-bezier(.2,.8,.3,1)', origin: '50% 100%' },
-    zoomPop:      { kf: [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.04)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], ms: 650, easing: 'ease-out' },
-    wipeLeft:     { kf: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], ms: 750, easing: 'cubic-bezier(.7,0,.3,1)' },
-    expandCenter: { kf: [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], ms: 700, easing: 'cubic-bezier(.7,0,.3,1)' },
-    dropBounce:   { kf: [{ transform: 'translateY(110%)' }, { transform: 'translateY(-14%)', offset: .6 }, { transform: 'translateY(6%)', offset: .8 }, { transform: 'translateY(0)' }], ms: 900, easing: 'ease-out' },
-    fadeBlur:     { kf: [{ opacity: 0, filter: 'blur(1.5vh)' }, { opacity: 1, filter: 'blur(0)' }], ms: 700, easing: 'ease-out' },
-  };
-  const EXITS = {
-    slideDown:     { kf: [{ transform: 'translateY(0)' }, { transform: 'translateY(110%)' }], ms: 550, easing: 'cubic-bezier(.6,0,.8,.4)' },
-    fadeShrink:    { kf: [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.85)', opacity: 0 }], ms: 500, easing: 'ease-in' },
-    wipeRight:     { kf: [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], ms: 650, easing: 'cubic-bezier(.7,0,.3,1)' },
-    flipDown:      { kf: [{ transform: 'perspective(40vh) rotateX(0)', opacity: 1 }, { transform: 'perspective(40vh) rotateX(95deg)', opacity: 0 }], ms: 600, easing: 'ease-in', origin: '50% 100%' },
-    collapseCenter:{ kf: [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], ms: 550, easing: 'cubic-bezier(.7,0,.3,1)' },
-  };
-  const BADGE_IN = [
-    [{ transform: 'translateX(-110%)' }, { transform: 'translateX(0)' }],
-    [{ transform: 'scale(0)' }, { transform: 'scale(1.1)', offset: .7 }, { transform: 'scale(1)' }],
-    [{ opacity: 0, transform: 'translateY(-100%)' }, { opacity: 1, transform: 'translateY(0)' }],
+  /* ---------------- colours ---------------- */
+  // a/b = main gradient, c = accent block, g = bright highlight, deep = dark shade
+  const THEMES = [
+    { name: 'sunset', a: '#ff512f', b: '#dd2476', c: '#ffd200', g: '#ffe066', deep: '#2a0a1a' },
+    { name: 'ocean',  a: '#0052d4', b: '#0096e6', c: '#ffe259', g: '#7df9ff', deep: '#001a3d' },
+    { name: 'royal',  a: '#5f0fd6', b: '#b01fff', c: '#ffe066', g: '#ff9cf5', deep: '#1a0033' },
+    { name: 'cherry', a: '#a8001c', b: '#ff416c', c: '#ffffff', g: '#ffd1dc', deep: '#2b0008' },
+    { name: 'night',  a: '#141e30', b: '#2b4a73', c: '#ffd200', g: '#ffd200', deep: '#070b14' },
+    { name: 'aqua',   a: '#006c94', b: '#0099c9', c: '#ffcc00', g: '#fff59d', deep: '#00222e' },
+    { name: 'candy',  a: '#ff0080', b: '#7928ca', c: '#00e5ff', g: '#9ff6ff', deep: '#1f0033' },
+    { name: 'fire',   a: '#e43a15', b: '#c31432', c: '#ffd200', g: '#ffe680', deep: '#2b0700' },
+    { name: 'violet', a: '#4776e6', b: '#8e54e9', c: '#ffd200', g: '#ffe680', deep: '#140a33' },
+    { name: 'rose',   a: '#ee0979', b: '#ff6a00', c: '#ffffff', g: '#ffe0b2', deep: '#2b0016' },
   ];
 
+  /* ---------------- helpers ---------------- */
   const stage = document.getElementById('stage');
-  document.documentElement.style.setProperty('--h', `${SETTINGS.barHeight}vh`);
-  if (SETTINGS.greenScreen) document.body.classList.add('green');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const anim = (node, kf, opts) => node.animate(kf, { fill: 'both', ...opts }).finished;
+  const rand = (list) => list[Math.floor(Math.random() * list.length)];
+  const reps = (ad) => Math.max(1, ad.repeat || SETTINGS.repeat);
 
-  // Remembers the last choice of each kind so the next ad always looks different.
+  // Remembers the last choice of each kind so the next ad never repeats it.
   const last = {};
   function pick(kind, list) {
-    let choice;
-    do { choice = list[Math.floor(Math.random() * list.length)]; }
-    while (list.length > 1 && choice === last[kind]);
-    last[kind] = choice;
-    return choice;
+    let c;
+    do { c = rand(list); } while (list.length > 1 && c === last[kind]);
+    last[kind] = c;
+    return c;
   }
 
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-
-  function play(target, spec) {
-    if (spec.origin) target.style.transformOrigin = spec.origin;
-    return target.animate(spec.kf, { duration: spec.ms, easing: spec.easing, fill: 'both' }).finished;
+  function inkFor(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const lum = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+    return lum > 150 ? '#14141f' : '#ffffff';
+  }
+  function applyTheme(node, t) {
+    const vars = { '--a': t.a, '--b': t.b, '--c': t.c, '--g': t.g, '--deep': t.deep, '--cink': inkFor(t.c) };
+    Object.entries(vars).forEach(([k, v]) => node.style.setProperty(k, v));
   }
 
-  function buildBar(ad) {
-    const themeName = THEMES[ad.theme] ? (last.theme = ad.theme) : pick('theme', Object.keys(THEMES));
-    const t = THEMES[themeName];
+  // Splits on spaces, not letters, so Hindi conjuncts and matras stay intact.
+  function wordSpans(parent, text) {
+    return (text || '').split(/\s+/).filter(Boolean).map((w) => {
+      const s = el('span', 'w', w);
+      parent.append(s);
+      return s;
+    });
+  }
 
-    const bg = pick('bg', BACKGROUNDS);
-    const bar = el('div', `bar ${bg} ${pick('fx', TEXT_FX)}`);
-    // Dark styles need light text and a bright accent whatever the theme.
-    const dark = bg === 'bg-glass' || bg === 'bg-neon';
-    Object.entries({
-      '--c1': t.c1, '--c2': t.c2, '--glow': t.glow,
-      '--fg': dark ? '#ffffff' : t.fg,
-      '--accent': dark ? t.glow : t.accent,
-      '--accent-fg': dark ? '#111111' : t.accentFg,
-    }).forEach(([k, v]) => bar.style.setProperty(k, v));
+  function phrases(ad) {
+    const list = (ad.text || '').split(/\s*[•|]\s*/).map((s) => s.trim()).filter(Boolean);
+    if (ad.address) list.push(`📍 ${ad.address}`);
+    return list;
+  }
 
-    const badge = el('div', `badge ${pick('badge', BADGES)}`);
-    if (ad.icon) badge.append(el('span', `icon ${pick('icon', ICONS)}`, ad.icon));
-    badge.append(el('span', null, ad.name || ''));
+  function sequence(ad) {
+    const list = [{ kind: 'name', text: ad.name || '' }];
+    phrases(ad).forEach((p) => list.push({ kind: 'text', text: p }));
+    if (ad.phone) list.push({ kind: 'phone', text: `📞 ${ad.phone}` });
+    return list;
+  }
+  const holdFor = (text) => Math.min(5000, Math.max(1900, 900 + text.length * 70));
 
-    const track = el('div', 'track');
-    const scroller = el('div', 'scroller');
-    if (ad.text) scroller.append(el('span', 'msg', ad.text));
-    if (ad.address) { scroller.append(el('span', 'sep', '✦')); scroller.append(el('span', 'address', `📍 ${ad.address}`)); }
-    if (ad.phone) scroller.append(el('span', 'phone', `📞 ${ad.phone}`));
-    track.append(scroller);
+  function buildTicker(ad, { sep = '✦', name = false, phone = true } = {}) {
+    const t = el('div', 'ticker');
+    const parts = [];
+    if (name && ad.name) parts.push(el('span', 'nm', ad.name));
+    phrases(ad).forEach((p, i) => parts.push(el('span', i % 2 ? 'p alt' : 'p', p)));
+    parts.forEach((p, i) => { if (i) t.append(el('span', 'sep', sep)); t.append(p); });
+    if (phone && ad.phone) t.append(el('span', 'chip', `📞 ${ad.phone}`));
+    return t;
+  }
 
-    bar.append(badge, track);
-    return { bar, badge, track, scroller };
+  const marqueeMs = (track, content) => ((track.clientWidth + content.scrollWidth) / SETTINGS.speed) * 1000;
+  function marquee(track, content, passes) {
+    const from = track.clientWidth;
+    const to = -content.scrollWidth;
+    return content.animate(
+      [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }],
+      { duration: marqueeMs(track, content), iterations: passes, easing: 'linear', fill: 'both' }
+    ).finished;
+  }
+
+  // Shrinks a line's font until it fits; returns true if it still doesn't (then it scrolls).
+  function fit(line, inner, max, min) {
+    let fs = parseFloat(getComputedStyle(line).fontSize);
+    while (inner.offsetWidth > max && fs > min) {
+      fs -= 2;
+      line.style.fontSize = `${fs}px`;
+    }
+    return inner.offsetWidth > max;
+  }
+  function scrollLine(line, inner, max) {
+    line.style.justifyContent = 'flex-start';
+    const w = inner.offsetWidth;
+    return inner.animate(
+      [{ transform: `translateX(${max}px)` }, { transform: `translateX(${-w}px)` }],
+      { duration: ((max + w) / SETTINGS.speed) * 1000, easing: 'linear', fill: 'both' }
+    ).finished;
+  }
+
+  function sparks(host, x, y, colors, n = 28, spread = 300) {
+    for (let i = 0; i < n; i++) {
+      const p = el('i', 'particle');
+      const size = 5 + Math.random() * 9;
+      p.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${colors[i % colors.length]};box-shadow:0 0 10px ${colors[i % colors.length]}`;
+      host.append(p);
+      const ang = Math.random() * Math.PI * 2;
+      const d = spread * (0.35 + Math.random() * 0.65);
+      p.animate(
+        [{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+         { transform: `translate(calc(-50% + ${Math.cos(ang) * d}px), calc(-50% + ${Math.sin(ang) * d * 0.45}px)) scale(0)`, opacity: 0 }],
+        { duration: 900 + Math.random() * 700, easing: 'cubic-bezier(.1,.8,.3,1)' }
+      ).finished.then(() => p.remove());
+    }
+  }
+
+  function confetti(host, t, n = 50) {
+    const colors = [t.a, t.b, t.c, t.g, '#ffffff', '#ffd200'];
+    for (let i = 0; i < n; i++) {
+      const p = el('i', 'confetti');
+      p.style.left = `${Math.random() * 1920}px`;
+      p.style.top = '0px';
+      p.style.background = colors[i % colors.length];
+      host.append(p);
+      const up = 120 + Math.random() * 260;
+      const dx = (Math.random() - 0.5) * 240;
+      const rot = Math.random() * 900 - 450;
+      p.animate(
+        [{ transform: 'translate(0,0) rotate(0)', opacity: 1 },
+         { transform: `translate(${dx * 0.6}px,${-up}px) rotate(${rot / 2}deg)`, opacity: 1, offset: 0.45 },
+         { transform: `translate(${dx}px,60px) rotate(${rot}deg)`, opacity: 0 }],
+        { duration: 1700 + Math.random() * 900, easing: 'ease-out' }
+      ).finished.then(() => p.remove());
+    }
+  }
+
+  function twinkle(host, height) {
+    const s = el('i', 'star', '✦');
+    s.style.left = `${360 + Math.random() * 1500}px`;
+    s.style.top = `${Math.random() * (height - 24)}px`;
+    host.append(s);
+    s.animate(
+      [{ transform: 'scale(0) rotate(0)', opacity: 0 },
+       { transform: 'scale(1.3) rotate(90deg)', opacity: 1, offset: 0.5 },
+       { transform: 'scale(0) rotate(180deg)', opacity: 0 }],
+      { duration: 1000, easing: 'ease-in-out' }
+    ).finished.then(() => s.remove());
+  }
+
+  const FLICKER_ON = [{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: .1, offset: .2 }, { opacity: 1, offset: .35 },
+    { opacity: .3, offset: .45 }, { opacity: 1, offset: .6 }, { opacity: .6, offset: .72 }, { opacity: 1 }];
+  const FLICKER_OFF = [{ opacity: 1 }, { opacity: .2, offset: .2 }, { opacity: 1, offset: .35 }, { opacity: .1, offset: .55 }, { opacity: .6, offset: .7 }, { opacity: 0 }];
+  const GLITCH = [
+    { opacity: 1, textShadow: '6px 0 #00e5ff, -6px 0 #ff0055', transform: 'skewX(-14deg) translateX(-10px)' },
+    { opacity: 1, textShadow: '-7px 0 #00e5ff, 7px 0 #ff0055', transform: 'skewX(12deg) translateX(10px)' },
+    { opacity: 1, textShadow: '4px 0 #00e5ff, -4px 0 #ff0055', transform: 'skewX(-6deg) translateX(-4px)' },
+    { opacity: 1, textShadow: '-3px 0 #00e5ff, 3px 0 #ff0055', transform: 'skewX(3deg)' },
+    { opacity: 1, textShadow: '0 4px 18px rgba(0,0,0,.4)', transform: 'none' },
+  ];
+
+  const LINE_IN = {
+    zoom:  [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: .65 }, { transform: 'scale(1)', opacity: 1 }],
+    rise:  [{ transform: 'translateY(80%)', opacity: 0, filter: 'blur(8px)' }, { transform: 'translateY(0)', opacity: 1, filter: 'blur(0)' }],
+    flip:  [{ transform: 'perspective(500px) rotateX(-95deg)', opacity: 0 }, { transform: 'perspective(500px) rotateX(0)', opacity: 1 }],
+    swing: [{ transform: 'translateX(-55%) skewX(30deg)', opacity: 0 }, { transform: 'translateX(3%) skewX(-8deg)', opacity: 1, offset: .7 }, { transform: 'translateX(0) skewX(0)', opacity: 1 }],
+    drop:  [{ transform: 'translateY(-100%) rotate(-6deg)', opacity: 0 }, { transform: 'translateY(8%) rotate(1deg)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }],
+  };
+  const LINE_OUT = {
+    up:     [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-80%)', opacity: 0 }],
+    shrink: [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.4)', opacity: 0 }],
+    away:   [{ transform: 'none', opacity: 1 }, { transform: 'translateX(45%) skewX(-25deg)', opacity: 0 }],
+    blur:   [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(12px)' }],
+  };
+
+  /* ================= the 8 designs ================= */
+  const SCENES = {
+    async burst(ad, sc, ctx, th) {
+      const bar = el('div', 'bar');
+      const tag = el('div', 'tag');
+      if (ad.icon) tag.append(el('span', 'ic', ad.icon));
+      tag.append(el('span', null, ad.name));
+      const track = el('div', 'track');
+      const tk = buildTicker(ad, { sep: '✦' });
+      track.append(tk);
+      bar.append(tag, track);
+      const title = el('div', 'title');
+      const words = wordSpans(title, ad.name);
+      const streak = el('div', 'streak');
+      sc.append(bar, title, streak);
+      tag.style.transform = 'translateX(-110%)';
+      tk.style.transform = 'translateX(2000px)';
+      words.forEach((w) => { w.style.opacity = 0; });
+
+      const wipe = { duration: 650, easing: 'cubic-bezier(.6,0,.4,1)' };
+      await Promise.all([
+        anim(streak, [{ transform: 'translateX(-460px)' }, { transform: 'translateX(1960px)' }], wipe),
+        anim(bar, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], wipe),
+      ]);
+      streak.remove();
+      sparks(sc, 960, 52, [th.c, '#ffffff', th.g], 34, 360);
+      await Promise.all(words.map((w, i) => anim(w,
+        [{ transform: 'translateY(-90px) rotate(-25deg) scale(.6)', opacity: 0 },
+         { transform: 'translateY(8px) rotate(4deg) scale(1.08)', opacity: 1, offset: .7 },
+         { transform: 'none', opacity: 1 }],
+        { duration: 650, delay: i * 110, easing: 'ease-out' })));
+      await sleep(1600);
+      await Promise.all([
+        anim(title, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-650px) scale(.5)', opacity: 0 }], { duration: 500, easing: 'ease-in' }),
+        anim(tag, [{ transform: 'translateX(-110%)' }, { transform: 'translateX(0)' }], { duration: 600, delay: 200, easing: 'cubic-bezier(.2,.9,.3,1.2)' }),
+      ]);
+      await marquee(track, tk, reps(ad));
+      await anim(bar, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(46% 0 46% 0)', offset: .5 }, { clipPath: 'inset(46% 0 46% 100%)' }], { duration: 850, easing: 'ease-in-out' });
+    },
+
+    async kinetic(ad, sc, ctx, th) {
+      const bar = el('div', 'bar');
+      const orb = el('div', 'orb', ad.icon || '📢');
+      const lines = el('div', 'lines');
+      sc.append(bar, orb, lines);
+      await Promise.all([
+        anim(bar, [{ transform: 'translateY(120%)' }, { transform: 'translateY(-8%)', offset: .7 }, { transform: 'none' }], { duration: 700, easing: 'ease-out' }),
+        anim(orb, [{ transform: 'scale(0) rotate(-180deg)' }, { transform: 'scale(1.2) rotate(10deg)', offset: .7 }, { transform: 'none' }], { duration: 800, delay: 250, easing: 'ease-out' }),
+      ]);
+      for (let r = 0; r < reps(ad); r++) {
+        for (const item of sequence(ad)) {
+          const line = el('div', `line ${item.kind}`);
+          const inner = el('span', null, item.text);
+          line.append(inner);
+          lines.append(line);
+          const max = lines.clientWidth - 20;
+          const tooLong = fit(line, inner, max, 30);
+          if (item.kind === 'name') sparks(sc, 1000, 56, [th.c, '#ffffff', th.g], 26, 280);
+          orb.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 400 });
+          await anim(line, LINE_IN[pick('lineIn', Object.keys(LINE_IN))], { duration: 650, easing: 'ease-out' });
+          if (tooLong) await scrollLine(line, inner, max);
+          else await sleep(holdFor(item.text));
+          await anim(line, LINE_OUT[pick('lineOut', Object.keys(LINE_OUT))], { duration: 380, easing: 'ease-in' });
+          line.remove();
+        }
+      }
+      await Promise.all([
+        anim(orb, [{ transform: 'none' }, { transform: 'scale(0) rotate(180deg)' }], { duration: 400, easing: 'ease-in' }),
+        anim(bar, [{ transform: 'none' }, { transform: 'translateY(120%)' }], { duration: 500, delay: 150, easing: 'ease-in' }),
+      ]);
+    },
+
+    async neon(ad, sc, ctx) {
+      const frame = el('div', 'frame');
+      const inner = el('div', 'inner');
+      const sign = el('div', 'sign', `${ad.icon ? `${ad.icon}  ` : ''}${ad.name}`);
+      const divider = el('div', 'divider');
+      const track = el('div', 'track');
+      const tk = buildTicker(ad, { sep: '✦' });
+      track.append(tk);
+      inner.append(sign, divider, track);
+      sc.append(frame, inner);
+      sign.style.opacity = 0;
+      divider.style.opacity = 0;
+      tk.style.transform = 'translateX(2000px)';
+
+      const open = [{ clipPath: 'inset(0 50% 0 50%)' }, { clipPath: 'inset(0 0 0 0)' }];
+      await Promise.all([
+        anim(frame, open, { duration: 700, easing: 'cubic-bezier(.7,0,.3,1)' }),
+        anim(inner, open, { duration: 700, delay: 90, easing: 'cubic-bezier(.7,0,.3,1)' }),
+      ]);
+      await anim(sign, FLICKER_ON, { duration: 1200 });
+      await anim(divider, [{ opacity: 0, transform: 'scaleY(0)' }, { opacity: 1, transform: 'scaleY(1)' }], { duration: 350 });
+      ctx.every(5200, () => sign.animate([{ opacity: 1 }, { opacity: .25 }, { opacity: 1 }, { opacity: .5 }, { opacity: 1 }], { duration: 450 }));
+      await marquee(track, tk, reps(ad));
+      await anim(sign, FLICKER_OFF, { duration: 700 });
+      const close = [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 50% 0 50%)' }];
+      await Promise.all([
+        anim(inner, close, { duration: 550, easing: 'ease-in' }),
+        anim(frame, close, { duration: 550, delay: 90, easing: 'ease-in' }),
+      ]);
+    },
+
+    async cube(ad, sc) {
+      const box = el('div', 'box', ad.icon || '📢');
+      const area = el('div', 'area');
+      const progress = el('div', 'progress');
+      area.append(progress);
+      sc.append(box, area);
+      area.style.transform = 'scaleX(0)';
+      await Promise.all([
+        anim(box, [{ transform: 'perspective(400px) rotateY(-100deg)', opacity: 0 }, { transform: 'perspective(400px) rotateY(0)', opacity: 1 }], { duration: 600, easing: 'ease-out' }),
+        anim(area, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 650, delay: 200, easing: 'cubic-bezier(.7,0,.3,1)' }),
+      ]);
+      let current = null;
+      const turnOut = [{ transform: 'translateY(0) rotateX(0)', opacity: 1 }, { transform: 'translateY(-55%) rotateX(85deg)', opacity: 0 }];
+      const turnIn = [{ transform: 'translateY(55%) rotateX(-85deg)', opacity: 0 }, { transform: 'translateY(0) rotateX(0)', opacity: 1 }];
+      for (let r = 0; r < reps(ad); r++) {
+        for (const item of sequence(ad)) {
+          const face = el('div', `face ${item.kind}`);
+          const inner = el('span', null, item.text);
+          face.append(inner);
+          area.insertBefore(face, progress);
+          const max = area.clientWidth - 72;
+          const tooLong = fit(face, inner, max, 30);
+          box.animate([{ transform: 'perspective(400px) rotateY(0)' }, { transform: 'perspective(400px) rotateY(360deg)' }], { duration: 700, easing: 'ease-in-out' });
+          await Promise.all([
+            current ? anim(current, turnOut, { duration: 600, easing: 'ease-in-out' }) : null,
+            anim(face, turnIn, { duration: 600, easing: 'ease-in-out' }),
+          ]);
+          if (current) current.remove();
+          current = face;
+          if (tooLong) {
+            await scrollLine(face, inner, max);
+          } else {
+            const hold = holdFor(item.text);
+            progress.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: hold, fill: 'both' });
+            await sleep(hold);
+          }
+        }
+      }
+      if (current) await anim(current, turnOut, { duration: 500, easing: 'ease-in' });
+      area.style.transformOrigin = '100% 50%';
+      await Promise.all([
+        anim(area, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: 550, easing: 'cubic-bezier(.7,0,.3,1)' }),
+        anim(box, [{ transform: 'perspective(400px) rotateY(0)', opacity: 1 }, { transform: 'perspective(400px) rotateY(100deg)', opacity: 0 }], { duration: 500, delay: 300, easing: 'ease-in' }),
+      ]);
+    },
+
+    async gold(ad, sc, ctx) {
+      const body = el('div', 'body');
+      const top = el('div', 'gl top');
+      const bot = el('div', 'gl bot');
+      const icon = el('div', 'icon', ad.icon || '👑');
+      const name = el('div', 'name', ad.name);
+      const gsep = el('div', 'gsep', '◆');
+      const track = el('div', 'track');
+      const tk = buildTicker(ad, { sep: '◆' });
+      track.append(tk);
+      body.append(icon, name, gsep, track);
+      sc.append(body, top, bot);
+      body.style.clipPath = 'inset(50% 0 50% 0)';
+      icon.style.opacity = 0;
+      name.style.opacity = 0;
+      tk.style.transform = 'translateX(2000px)';
+
+      const draw = [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }];
+      await Promise.all([anim(top, draw, { duration: 600, easing: 'cubic-bezier(.7,0,.3,1)' }), anim(bot, draw, { duration: 600, easing: 'cubic-bezier(.7,0,.3,1)' })]);
+      await anim(body, [{ clipPath: 'inset(50% 0 50% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 500, easing: 'ease-out' });
+      await Promise.all([
+        anim(icon, [{ transform: 'scale(0) rotate(-90deg)', opacity: 0 }, { transform: 'scale(1.3)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 600 }),
+        anim(name, [{ opacity: 0, transform: 'translateX(-30px)', filter: 'blur(8px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 750, delay: 150 }),
+      ]);
+      for (let i = 0; i < 6; i++) twinkle(sc, 100);
+      ctx.every(320, () => twinkle(sc, 100));
+      await marquee(track, tk, reps(ad));
+      await anim(body, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(50% 0 50% 0)' }], { duration: 450, easing: 'ease-in' });
+      const undraw = [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }];
+      await Promise.all([anim(top, undraw, { duration: 500, easing: 'ease-in' }), anim(bot, undraw, { duration: 500, easing: 'ease-in' })]);
+    },
+
+    async crash(ad, sc, ctx, th) {
+      const pl = el('div', 'pl');
+      const pr = el('div', 'pr');
+      const flash = el('div', 'flash');
+      const content = el('div', 'content');
+      const title = el('div', 'title', `${ad.icon ? `${ad.icon} ` : ''}${ad.name}`);
+      const row = el('div', 'row');
+      const track = el('div', 'track');
+      const tk = buildTicker(ad, { sep: '★', name: true, phone: false });
+      track.append(tk);
+      row.append(track);
+      if (ad.phone) {
+        const call = el('div', 'call');
+        call.append(el('span', 'ic', '📞'), el('span', null, ad.phone));
+        row.append(call);
+      }
+      content.append(title, row);
+      sc.append(pl, pr, content, flash);
+      row.style.transform = 'translateY(110%)';
+      tk.style.transform = 'translateX(2000px)';
+      title.style.opacity = 0;
+
+      const slam = { duration: 480, easing: 'cubic-bezier(.8,0,.2,1)' };
+      await Promise.all([
+        anim(pl, [{ transform: 'translateX(-100%)' }, { transform: 'none' }], slam),
+        anim(pr, [{ transform: 'translateX(100%)' }, { transform: 'none' }], slam),
+      ]);
+      flash.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 380 });
+      sc.animate([{ transform: 'none' }, { transform: 'translate(-10px,3px)' }, { transform: 'translate(8px,-3px)' }, { transform: 'translate(-5px,2px)' }, { transform: 'none' }], { duration: 320 });
+      sparks(sc, 960, 52, [th.c, '#ffffff', th.g], 34, 380);
+      await anim(title, GLITCH, { duration: 750 });
+      await sleep(1500);
+      await Promise.all([
+        anim(title, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-100%)', opacity: 0 }], { duration: 400, easing: 'ease-in' }),
+        anim(row, [{ transform: 'translateY(110%)' }, { transform: 'none' }], { duration: 500, delay: 150, easing: 'cubic-bezier(.2,.9,.3,1.2)' }),
+      ]);
+      await marquee(track, tk, reps(ad));
+      await anim(content, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
+      await Promise.all([
+        anim(pl, [{ transform: 'none' }, { transform: 'translateX(-100%)' }], slam),
+        anim(pr, [{ transform: 'none' }, { transform: 'translateX(100%)' }], slam),
+      ]);
+    },
+
+    async deck(ad, sc) {
+      const bar = el('div', 'bar');
+      const track = el('div', 'track');
+      const tk = buildTicker(ad, { sep: '●', phone: false });
+      const prog = el('div', 'prog');
+      track.append(tk);
+      bar.append(track, prog);
+
+      const tabwrap = el('div', 'tabwrap');
+      const tab = el('div', 'tab');
+      const tin = el('div', 'tin');
+      if (ad.icon) tin.append(el('span', null, ad.icon));
+      tin.append(el('span', null, ad.name));
+      tab.append(tin);
+      tabwrap.append(tab);
+      const pieces = [tabwrap];
+      if (ad.phone) {
+        const callwrap = el('div', 'callwrap');
+        const call = el('div', 'call');
+        const cin = el('div', 'tin');
+        cin.append(el('span', 'ring', '📞'), el('span', null, ad.phone));
+        call.append(cin);
+        callwrap.append(call);
+        pieces.push(callwrap);
+      }
+      sc.append(...pieces, bar);
+      pieces.forEach((p) => { p.style.transform = 'translateY(100%)'; p.style.opacity = 0; });
+      bar.style.transform = 'translateX(-100%)';
+      tk.style.transform = 'translateX(2000px)';
+
+      await anim(bar, [{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.7,0,.3,1)' });
+      const popUp = [{ transform: 'translateY(100%)', opacity: 0 }, { transform: 'none', opacity: 1 }];
+      await Promise.all(pieces.map((p, i) => anim(p, popUp, { duration: 500, delay: i * 200, easing: 'cubic-bezier(.2,.9,.3,1.3)' })));
+      const total = marqueeMs(track, tk) * reps(ad);
+      prog.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: total, fill: 'both' });
+      await marquee(track, tk, reps(ad));
+      await Promise.all(pieces.map((p) => anim(p, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: 0 }], { duration: 400, easing: 'ease-in' })));
+      await anim(bar, [{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: 550, easing: 'cubic-bezier(.7,0,.3,1)' });
+    },
+
+    async festival(ad, sc, ctx, th) {
+      const bar = el('div', 'bar');
+      const name = el('div', 'name');
+      if (ad.icon) name.append(el('span', 'w', ad.icon));
+      wordSpans(name, ad.name);
+      [...name.children].forEach((w, i) => { w.style.animationDelay = `${i * 0.12}s`; });
+      const track = el('div', 'track');
+      const tk = buildTicker(ad, { sep: '🎉' });
+      track.append(tk);
+      bar.append(name, track);
+      sc.append(bar);
+      tk.style.transform = 'translateX(2000px)';
+
+      await anim(bar,
+        [{ transform: 'translateY(130%)' }, { transform: 'translateY(-14%)', offset: .6 }, { transform: 'translateY(5%)', offset: .8 }, { transform: 'none' }],
+        { duration: 900, easing: 'ease-out' });
+      confetti(sc, th, 70);
+      ctx.every(4500, () => confetti(sc, th, 32));
+      await marquee(track, tk, reps(ad));
+      confetti(sc, th, 40);
+      await anim(bar, [{ transform: 'none' }, { transform: 'translateY(130%)' }], { duration: 600, easing: 'cubic-bezier(.6,0,.8,.4)' });
+    },
+  };
+
+  /* ---------------- runner ---------------- */
+  function fitStage() {
+    const s = window.innerWidth / 1920;
+    stage.style.transform = `scale(${s})`;
+    stage.style.height = `${window.innerHeight / s}px`;
+  }
+  fitStage();
+  window.addEventListener('resize', fitStage);
+  if (SETTINGS.greenScreen) document.body.classList.add('green');
+
+  // "#style=neon" in the address bar shows only that design (for trying them out).
+  const forced = (location.hash.match(/style=(\w+)/) || [])[1];
+  const allowed = SETTINGS.styles.filter((s) => SCENES[s]);
+  const recent = [];
+  function chooseScene(ad) {
+    const only = forced || window.onlyStyle; // window.onlyStyle = 'neon' from the browser console works too
+    if (only && SCENES[only]) return only;
+    if (ad.style && SCENES[ad.style]) return ad.style;
+    const pool = allowed.filter((s) => !recent.slice(-2).includes(s));
+    const s = rand(pool.length ? pool : allowed);
+    recent.push(s);
+    return s;
   }
 
   async function showAd(ad) {
-    const { bar, badge, track, scroller } = buildBar(ad);
-    scroller.style.transform = 'translateX(100vw)'; // park the text off-screen during the entrance
-    stage.append(bar);
-
-    await Promise.all([
-      play(bar, ENTRANCES[pick('in', Object.keys(ENTRANCES))]),
-      badge.animate(pick('badgeIn', BADGE_IN), { duration: 600, delay: 250, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'both' }).finished,
-    ]);
-
-    // Scroll right → left: from just past the right edge until the last letter leaves.
-    const from = track.clientWidth;
-    const to = -scroller.scrollWidth;
-    const pxPerSec = SETTINGS.speed * (window.innerWidth / 1920);
-    const duration = ((from - to) / pxPerSec) * 1000;
-    await scroller.animate(
-      [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }],
-      { duration, iterations: Math.max(1, ad.repeat || SETTINGS.repeat), easing: 'linear', fill: 'both' }
-    ).finished;
-
-    await play(bar, EXITS[pick('out', Object.keys(EXITS))]);
-    bar.remove();
-  }
-
-  function nextOrder() {
-    const order = ADS.map((_, i) => i);
-    if (SETTINGS.shuffle) order.sort(() => Math.random() - 0.5);
-    return order;
+    const sceneName = chooseScene(ad);
+    const theme = THEMES.find((t) => t.name === ad.theme) || pick('theme', THEMES);
+    const sc = el('div', `scene s-${sceneName}`);
+    sc.style.bottom = `${SETTINGS.bottomGap}px`;
+    applyTheme(sc, theme);
+    stage.append(sc);
+    const timers = [];
+    const ctx = { every: (ms, fn) => timers.push(setInterval(fn, ms)) };
+    try {
+      await SCENES[sceneName](ad, sc, ctx, theme);
+    } finally {
+      timers.forEach(clearInterval);
+      sc.remove();
+    }
   }
 
   async function run() {
-    if (!ADS.length) return;
-    try { await document.fonts.ready; } catch { /* fonts unavailable offline — fall back to system fonts */ }
+    if (!ADS.length || !allowed.length) return;
+    try {
+      await Promise.race([
+        Promise.all([document.fonts.load('900 40px Poppins'), document.fonts.load('800 40px "Noto Sans Devanagari"', 'हिंदी')]),
+        sleep(3000),
+      ]);
+    } catch { /* offline — system fonts are used */ }
     for (;;) {
-      for (const i of nextOrder()) {
-        try { await showAd(ADS[i]); } catch (e) { console.error('Ad failed:', e); stage.innerHTML = ''; }
+      const order = ADS.map((_, i) => i);
+      if (SETTINGS.shuffle) order.sort(() => Math.random() - 0.5);
+      for (const i of order) {
+        try { await showAd(ADS[i]); } catch (e) { console.error('Ad failed:', e); }
         await sleep(SETTINGS.gapSeconds * 1000);
       }
     }
