@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 
 interface CouponFeed {
   enabled: boolean;
@@ -11,11 +11,22 @@ interface CouponFeed {
   operatorName?: string;
 }
 
+export type OverlayStyle = 'slide' | 'ticker' | 'chroma';
+export type ChromaPosition = 'br' | 'bl' | 'tr' | 'tl' | 'center';
+
 interface Props {
   overlayKey: string;
-  style: 'slide' | 'ticker';
+  style: OverlayStyle;
   lang: 'hi' | 'en';
+  /** chroma only: where the code box sits */
+  pos: ChromaPosition;
+  /** chroma only: false = just the code, no "आज का कूपन • 5% छूट" line */
+  showLabel: boolean;
 }
+
+// Pure green for keying. Everything drawn on top of it is solid and contains no
+// green, with no shadows or see-through edges, so the key leaves a clean box.
+const CHROMA_GREEN = '#00FF00';
 
 // Re-checked every minute, so the new code appears on air within a minute of
 // midnight and the overlay disappears soon after the coupon is switched off.
@@ -42,7 +53,7 @@ const TEXT = {
   },
 };
 
-export default function CouponOverlay({ overlayKey, style, lang }: Props) {
+export default function CouponOverlay({ overlayKey, style, lang, pos, showLabel }: Props) {
   const [feed, setFeed] = useState<CouponFeed | null>(null);
   const [linkError, setLinkError] = useState(false);
 
@@ -69,9 +80,10 @@ export default function CouponOverlay({ overlayKey, style, lang }: Props) {
   return (
     <>
       {/* The site's dark background and decorations are drawn on <body>; turn
-          them off so OBS can lay this page transparently over the picture. */}
+          them off so OBS can lay this page transparently over the picture —
+          or, for chroma, paint the whole page green to be keyed out. */}
       <style>{`
-        html, body { background: transparent !important; background-image: none !important; overflow: hidden !important; }
+        html, body { background: ${style === 'chroma' ? CHROMA_GREEN : 'transparent'} !important; background-image: none !important; overflow: hidden !important; }
         body::before, body::after { display: none !important; }
         @keyframes tv-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
       `}</style>
@@ -84,11 +96,39 @@ export default function CouponOverlay({ overlayKey, style, lang }: Props) {
 
       {live && style === 'slide' && <Slide feed={live} t={t} />}
       {live && style === 'ticker' && <Ticker feed={live} t={t} />}
+      {live && style === 'chroma' && <ChromaCode feed={live} t={t} pos={pos} showLabel={showLabel} />}
     </>
   );
 }
 
 type Strings = (typeof TEXT)['hi'];
+
+const CHROMA_POSITIONS: Record<ChromaPosition, CSSProperties> = {
+  br: { right: '3vw', bottom: '5vh' },
+  bl: { left: '3vw', bottom: '5vh' },
+  tr: { right: '3vw', top: '5vh' },
+  tl: { left: '3vw', top: '5vh' },
+  center: { left: '50%', top: '50%', transform: 'translate(-50%, -50%)' },
+};
+
+function ChromaCode({ feed, t, pos, showLabel }: { feed: CouponFeed; t: Strings; pos: ChromaPosition; showLabel: boolean }) {
+  return (
+    <div style={{
+      position: 'fixed', ...CHROMA_POSITIONS[pos], textAlign: 'center',
+      background: '#1a1a2e', border: '0.6vh solid #f77f00', borderRadius: '2vh', padding: '1.6vh 2.4vw',
+      fontFamily: "'Inter', 'Nirmala UI', 'Noto Sans Devanagari', sans-serif", color: '#ffffff',
+    }}>
+      {showLabel && (
+        <p style={{ margin: '0 0 0.8vh', fontSize: '3vh', fontWeight: 800, color: '#ffb703' }}>
+          {t.heading} • {t.offer(feed.percent ?? 0)}
+        </p>
+      )}
+      <p style={{ margin: 0, fontFamily: "'Courier New', monospace", fontWeight: 900, fontSize: '9vh', letterSpacing: '0.12em', lineHeight: 1 }}>
+        {feed.code}
+      </p>
+    </div>
+  );
+}
 
 function Slide({ feed, t }: { feed: CouponFeed; t: Strings }) {
   const capRupees = feed.maxDiscountPaise ? Math.round(feed.maxDiscountPaise / 100) : 0;
