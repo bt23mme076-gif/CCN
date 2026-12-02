@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { rechargePauses } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { MSOS, MsoId, msoForStb, msoName } from '@/lib/mso';
+import { getAvailability, notifyCustomerWaiting } from '@/lib/availability';
 
 export type PauseState = { paused: boolean; message: string };
 
@@ -30,11 +31,19 @@ export async function getRechargePauses(operatorId: string | null | undefined): 
   return result;
 }
 
-// For order-creating routes: a 503 to return when this STB's MSO is paused, else null.
+// For order-creating routes (plan, Quick Recharge, a-la-carte, Fast Recharge):
+// a 503 to return when online recharge is closed — the admin isn't available
+// (lib/availability) or this STB's MSO is paused — else null.
 export async function rechargesPausedResponse(
   operatorId: string | null | undefined,
   stbNumber: string | null | undefined
 ): Promise<NextResponse | null> {
+  const availability = await getAvailability(operatorId);
+  if (!availability.open) {
+    if (operatorId) await notifyCustomerWaiting(operatorId);
+    return NextResponse.json({ error: availability.message, rechargesPaused: true, offline: true }, { status: 503 });
+  }
+
   const mso = msoForStb(stbNumber);
   const state = (await getRechargePauses(operatorId))[mso];
   return state.paused

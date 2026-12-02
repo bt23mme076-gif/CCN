@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatCurrency, formatDateTime, getInitials, formatDateDMY, formatDisplayEndDate } from '@/lib/utils';
 import StatusBadge from '@/components/StatusBadge';
 import RechargePauseControl from '@/components/RechargePauseControl';
+import AvailabilityControl from '@/components/AvailabilityControl';
 
 interface Stats { pendingCount: number; todayRevenue: number; monthRevenue: number; totalRevenue: number; totalCustomers: number; }
 interface PendingRecharge {
@@ -350,6 +351,7 @@ export default function PendingActivationsPage() {
         </button>
       </div>
 
+      <AvailabilityControl />
       <RechargePauseControl />
 
       {/* Stats */}

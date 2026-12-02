@@ -424,3 +424,16 @@ export const couponRedemptions = pgTable('coupon_redemptions', {
   customerIdx: index('coupon_redemptions_customer_id_idx').on(table.customer_id),
   operatorIdx: index('coupon_redemptions_operator_id_idx').on(table.operator_id),
 }));
+
+// "Is the admin around to activate recharges?" When enabled, online recharge
+// is open only until available_until; the admin extends it by answering the
+// Telegram bot (or from the admin panel). No row / disabled = always open.
+export const availabilitySettings = pgTable('availability_settings', {
+  operator_id: text('operator_id').primaryKey().references(() => operators.id),
+  enabled: boolean('enabled').default(false).notNull(),
+  message: text('message'), // shown to customers while closed; null = default text
+  lease_minutes: integer('lease_minutes').default(240).notNull(), // how long one "yes" keeps recharge open
+  available_until: timestamp('available_until'),
+  last_prompt_at: timestamp('last_prompt_at'), // last time the bot asked, so it doesn't spam
+  updated_at: timestamp('updated_at').defaultNow().notNull(),
+});

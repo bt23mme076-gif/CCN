@@ -36,7 +36,8 @@
     "delete-super-admin": "tsx scripts/tools/delete-super-admin.ts",
     "add-stream-ads-tables": "tsx scripts/migrations/add-stream-ads-tables.ts",
     "add-admin-push-operator-column": "tsx scripts/migrations/add-admin-push-operator-column.ts",
-    "add-coupon-tables": "tsx scripts/migrations/add-coupon-tables.ts"
+    "add-coupon-tables": "tsx scripts/migrations/add-coupon-tables.ts",
+    "add-availability-table": "tsx scripts/migrations/add-availability-table.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",

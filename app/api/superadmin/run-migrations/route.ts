@@ -175,6 +175,19 @@ export async function POST() {
     await migrationClient`CREATE INDEX IF NOT EXISTS coupon_redemptions_operator_id_idx ON coupon_redemptions (operator_id);`;
     log.push('daily coupon tables: ok');
 
+    await migrationClient`
+      CREATE TABLE IF NOT EXISTS availability_settings (
+        operator_id TEXT PRIMARY KEY REFERENCES operators(id),
+        enabled BOOLEAN NOT NULL DEFAULT false,
+        message TEXT,
+        lease_minutes INTEGER NOT NULL DEFAULT 240,
+        available_until TIMESTAMP,
+        last_prompt_at TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT now()
+      );
+    `;
+    log.push('availability_settings table: ok');
+
     return NextResponse.json({ success: true, log });
   } catch (error) {
     console.error('Run migrations error:', error);
