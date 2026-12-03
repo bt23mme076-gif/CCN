@@ -151,8 +151,12 @@ export default function AvailabilityControl() {
                     className="px-3 py-2 rounded-lg font-bold text-gray-200 disabled:opacity-50" style={{ border: '1px solid rgba(255,255,255,0.2)' }}>
                     Send test question
                   </button>
+                  <button onClick={() => call('morning', 'POST', { action: 'morning' }, 'Good-morning message sent — check Telegram')} disabled={busy !== null}
+                    className="px-3 py-2 rounded-lg font-bold text-gray-200 disabled:opacity-50" style={{ border: '1px solid rgba(255,255,255,0.2)' }}>
+                    Preview good-morning
+                  </button>
                 </div>
-                <p className="text-gray-500">On Telegram reply <b>haan</b> to open, <b>nahi</b> to close, <b>status</b> to check. The bot asks again 20 min before closing, and pings you when a customer tries to recharge while it&apos;s closed.</p>
+                <p className="text-gray-500">On Telegram reply <b>haan</b> to open, <b>nahi</b> to close, <b>status</b> to check. The bot asks again 20 min before closing, pings you when a customer tries to recharge while it&apos;s closed, and every morning around 8 AM sends a good-morning thought with the &quot;open recharge?&quot; buttons.</p>
               </>
             )}
           </div>

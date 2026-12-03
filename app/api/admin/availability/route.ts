@@ -6,6 +6,7 @@ import { availabilitySettings } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { askAdminNow, DEFAULT_OFFLINE_MESSAGE, getAvailability, setAvailable } from '@/lib/availability';
 import { isTelegramConfigured, telegramApi, telegramWebhookSecret } from '@/lib/telegram';
+import { sendGoodMorning } from '@/lib/morning';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,7 +82,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-const actionSchema = z.object({ action: z.enum(['on', 'off', 'connect', 'test']) });
+const actionSchema = z.object({ action: z.enum(['on', 'off', 'connect', 'test', 'morning']) });
 
 export async function POST(request: NextRequest) {
   try {
@@ -107,6 +108,11 @@ export async function POST(request: NextRequest) {
         drop_pending_updates: true,
       });
       if (!res?.ok) return NextResponse.json({ error: `Telegram refused: ${res?.description ?? 'no response'}` }, { status: 502 });
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === 'morning') {
+      await sendGoodMorning();
       return NextResponse.json({ success: true });
     }
 

@@ -3,6 +3,7 @@
   "framework": "nextjs",
   "installCommand": "npm install",
   "crons": [
-    { "path": "/api/cron/expiry-reminders", "schedule": "30 4 * * *" }
+    { "path": "/api/cron/expiry-reminders", "schedule": "30 4 * * *" },
+    { "path": "/api/cron/good-morning", "schedule": "30 2 * * *" }
   ]
 }
