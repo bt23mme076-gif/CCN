@@ -447,6 +447,20 @@ export const paymentProofs = pgTable('payment_proofs', {
   utrIdx: index('payment_proofs_utr_idx').on(table.utr),
 }));
 
+// WhatsApp recharge bot: where each customer is in the conversation.
+export const whatsappSessions = pgTable('whatsapp_sessions', {
+  wa_id: text('wa_id').primaryKey(),             // sender's WhatsApp number, e.g. 919876543210
+  customer_id: text('customer_id').references(() => customers.id, { onDelete: 'set null' }),
+  connection_id: text('connection_id'),          // 'primary' | customer_connections.id
+  state: text('state').default('idle').notNull(), // 'idle' | 'ask_identity' | 'awaiting_screenshot' | 'awaiting_utr' | 'paid'
+  recharge_id: text('recharge_id'),              // the order waiting for its screenshot
+  last_message_id: text('last_message_id'),      // de-duplicates Meta's webhook retries
+  last_inbound_at: timestamp('last_inbound_at'), // free replies are allowed for 24h after this
+  updated_at: timestamp('updated_at').defaultNow().notNull(),
+}, (table) => ({
+  customerIdx: index('whatsapp_sessions_customer_id_idx').on(table.customer_id),
+}));
+
 // "Is the admin around to activate recharges?" When enabled, online recharge
 // is open only until available_until; the admin extends it by answering the
 // Telegram bot (or from the admin panel). No row / disabled = always open.

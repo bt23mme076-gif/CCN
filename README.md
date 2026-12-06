@@ -46,6 +46,7 @@ Copy `.env.example` to `.env` and fill in:
 | `CRON_SECRET` | Auth for `/api/cron/*` (expiry reminders) |
 | `VAPID_PRIVATE_KEY` | Web push (optional) |
 | `ANTHROPIC_API_KEY` | Reads UPI payment screenshots (Claude) to check amount, date and UTR (optional — without it screenshots are stored but not auto-checked) |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | WhatsApp recharge bot (Meta Cloud API); webhook at `/api/whatsapp/webhook`. Optional `WHATSAPP_OPERATOR_SUBDOMAIN` picks the operator for unknown numbers |
 | `DEFAULT_OPERATOR_SUBDOMAIN` | Operator used on `localhost` / bare domains (default `ccn`) |
 
 ## Setup

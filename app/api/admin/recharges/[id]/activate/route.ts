@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { recharges, plans, customers } from '@/lib/db/schema';
 import { eq, and, isNull } from 'drizzle-orm';
 import { sendPushToCustomer } from '@/lib/push';
+import { notifyCustomerOnWhatsApp } from '@/lib/whatsappNotify';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,6 +89,7 @@ export async function POST(
         body: `Your Fast Recharge is now active. Valid till ${expiryStr}. Enjoy your channels!`,
         url: '/dashboard',
       });
+      await notifyCustomerOnWhatsApp(rechargeData.customer_id, `✅ Aapka Fast Recharge chalu ho gaya! ${expiryStr} tak valid. Mazze se TV dekhiye 📺`);
 
       const updatedRecharge = await db.select().from(recharges).where(eq(recharges.id, rechargeId)).limit(1);
       return NextResponse.json({ recharge: updatedRecharge[0] });
@@ -216,6 +218,9 @@ export async function POST(
           body: `${rechargeData.plan_name} activated. Valid till ${expiryStr}. Enjoy your channels!`,
           url: '/dashboard',
         });
+    await notifyCustomerOnWhatsApp(rechargeData.customer_id, startsAt
+      ? `✅ Recharge confirm ho gaya! *${rechargeData.plan_name}* aapke abhi wale plan ke khatam hote hi ${startsAt.toLocaleDateString('en-IN', dateOpts)} se shuru hoga, ${expiryStr} tak valid.`
+      : `✅ *${rechargeData.plan_name}* plan chalu ho gaya! ${expiryStr} tak valid. Mazze se TV dekhiye 📺`);
 
     return NextResponse.json({ recharge: updatedRecharge[0] });
   } catch (error) {
