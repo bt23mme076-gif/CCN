@@ -4,10 +4,16 @@ import { recharges, customers } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { notifyAdmin } from '@/lib/push';
+import { parseImageDataUrl, proofSummary, recordPaymentProof } from '@/lib/payments/proof';
+import { formatCurrency } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60; // reading the screenshot can take several seconds
 
-const schema = z.object({ utr: z.string().trim().min(1).max(50) });
+const schema = z.object({
+  screenshot: z.string().optional(),
+  utr: z.string().trim().max(50).optional(),
+});
 
 export async function POST(
   request: NextRequest,
@@ -15,7 +21,11 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const { utr } = schema.parse(await request.json());
+    const { screenshot, utr } = schema.parse(await request.json());
+
+    if (!screenshot || !parseImageDataUrl(screenshot)) {
+      return NextResponse.json({ error: 'Please upload a screenshot of your payment. (If you just updated the app, refresh the page and try again.)' }, { status: 400 });
+    }
 
     const recharge = await db.select().from(recharges).where(eq(recharges.id, id)).limit(1);
     if (recharge.length === 0) {
@@ -25,17 +35,28 @@ export async function POST(
       return NextResponse.json({ error: 'Order already processed' }, { status: 400 });
     }
 
+    const typedUtr = utr && utr !== 'N/A' ? utr : null;
+    const proof = await recordPaymentProof({
+      rechargeId: id,
+      operatorId: recharge[0].operator_id,
+      amountPaise: recharge[0].amount,
+      orderCreatedAt: new Date(recharge[0].created_at),
+      imageData: screenshot,
+      typedUtr,
+    });
+
     await db
       .update(recharges)
-      .set({ status: 'paid', upi_reference: utr, paid_at: new Date() })
+      .set({ status: 'paid', upi_reference: proof.utr ?? 'screenshot', paid_at: new Date() })
       .where(eq(recharges.id, id));
 
     const customer = await db.select().from(customers).where(eq(customers.id, recharge[0].customer_id)).limit(1);
     if (customer.length > 0) {
       const c = customer[0];
+      const amount = formatCurrency(recharge[0].amount);
       await notifyAdmin(recharge[0].operator_id, {
         title: '💳 UPI Payment Claimed — Verify & Activate',
-        body: `${c.name} paid ₹${(recharge[0].amount / 100).toFixed(0)} for ${recharge[0].plan_name} via UPI (UTR: ${utr}, Quick Recharge). Confirm it in PhonePe Business, then activate.`,
+        body: `${c.name} paid ${amount} for ${recharge[0].plan_name} via UPI${proof.utr ? ` (UTR: ${proof.utr})` : ''}, Quick Recharge.\n${proofSummary(proof, amount)}\nConfirm in PhonePe Business, then activate.`,
         url: '/admin/pending',
         tag: `recharge-${id}`,
       });

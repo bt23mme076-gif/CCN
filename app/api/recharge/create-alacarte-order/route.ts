@@ -6,7 +6,7 @@ import { eq, inArray, and } from 'drizzle-orm';
 import { generateOrderId } from '@/lib/utils';
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
-import { buildUpiLink } from '@/lib/payments/upi';
+import { buildUpiLink, withUniquePaise } from '@/lib/payments/upi';
 import { buildPayuTxnParams, isPayuEnabled } from '@/lib/payments/payu';
 import { rechargesPausedResponse } from '@/lib/rechargePause';
 
@@ -129,6 +129,8 @@ export async function POST(request: NextRequest) {
     });
 
     const rechargeId = generateOrderId();
+    const usePayu = await isPayuEnabled(user.customerId);
+    const amount = usePayu ? roundedAmountPaise : withUniquePaise(roundedAmountPaise);
 
     await db.insert(recharges).values({
       id: rechargeId,
@@ -136,17 +138,17 @@ export async function POST(request: NextRequest) {
       customer_id: user.customerId,
       plan_id: dynamicPlanId,
       plan_name: `ALA CARTE: ${selectedChannelNames.join(', ')}`,
-      amount: roundedAmountPaise,
+      amount,
       status: 'pending',
     });
 
-    const upiLink = buildUpiLink(roundedAmountPaise, `${customer[0].name} - A La Carte`);
+    const upiLink = buildUpiLink(amount, `${customer[0].name} - A La Carte`);
 
     const origin = request.nextUrl.origin;
-    const payu = await isPayuEnabled(user.customerId)
+    const payu = usePayu
       ? buildPayuTxnParams({
           txnid: rechargeId,
-          amountPaise: roundedAmountPaise,
+          amountPaise: amount,
           productinfo: 'A La Carte',
           firstname: customer[0].name,
           email: `${customer[0].mobile}@ccn.atyant.in`,
@@ -160,7 +162,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       orderId: rechargeId,
       upiLink,
-      amount: roundedAmountPaise,
+      amount,
       currency: 'INR',
       planName: 'ALA CARTE',
       payu,

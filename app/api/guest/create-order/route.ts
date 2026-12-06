@@ -6,7 +6,7 @@ import { generateOrderId } from '@/lib/utils';
 import { z } from 'zod';
 import { calcDurationPricing, isValidMonths } from '@/lib/planDuration';
 import { findCustomerByStbOrMobile } from '@/lib/guestLookup';
-import { buildUpiLink } from '@/lib/payments/upi';
+import { buildUpiLink, withUniquePaise } from '@/lib/payments/upi';
 import { buildPayuTxnParams, isPayuEnabled } from '@/lib/payments/payu';
 import { rechargesPausedResponse } from '@/lib/rechargePause';
 import { getCurrentOperator } from '@/lib/db/tenant';
@@ -81,7 +81,9 @@ export async function POST(request: NextRequest) {
 
     const coupon = await quoteCoupon(couponCode, clientIp(request), match.operator_id, match.customerId, finalPrice);
     if ('response' in coupon) return coupon.response;
-    const amount = finalPrice - (coupon.quote?.discountPaise ?? 0);
+    const usePayu = await isPayuEnabled(match.customerId);
+    const discounted = finalPrice - (coupon.quote?.discountPaise ?? 0);
+    const amount = usePayu ? discounted : withUniquePaise(discounted);
 
     // Clean up stale unpaid attempts for the same plan/connection
     await db
@@ -118,7 +120,7 @@ export async function POST(request: NextRequest) {
     const upiLink = buildUpiLink(amount, `${match.name} - ${displayPlanName}`);
 
     const origin = request.nextUrl.origin;
-    const payu = await isPayuEnabled(match.customerId)
+    const payu = usePayu
       ? buildPayuTxnParams({
           txnid: rechargeId,
           amountPaise: amount,

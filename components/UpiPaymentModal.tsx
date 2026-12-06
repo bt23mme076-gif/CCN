@@ -12,6 +12,34 @@ interface UpiPaymentModalProps {
   onSubmitted: () => void;
   onCancel: () => void;
   title?: string;
+  /** Ask for the payment screenshot (+ optional UTR). Defaults to on for recharge orders. */
+  requireScreenshot?: boolean;
+}
+
+// Shrinks the photo on the phone before upload: max 1280px, JPEG — a typical
+// payment screenshot goes from a few MB to ~150 KB and still reads clearly.
+async function compressScreenshot(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('Could not open this image'));
+      i.src = url;
+    });
+    const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not read this image');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.8);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export default function UpiPaymentModal({
@@ -21,11 +49,28 @@ export default function UpiPaymentModal({
   onSubmitted,
   onCancel,
   title = 'Pay via Scan & Confirm',
+  requireScreenshot = /\/api\/(recharge|guest)\//.test(submitUtrUrl),
 }: UpiPaymentModalProps) {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [screenshot, setScreenshot] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [utr, setUtr] = useState('');
+
+  const handleScreenshot = async (file: File | undefined) => {
+    if (!file) return;
+    setError('');
+    setPreparing(true);
+    try {
+      setScreenshot(await compressScreenshot(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not read this image');
+    } finally {
+      setPreparing(false);
+    }
+  };
 
   const upiId = new URLSearchParams(upiLink.split('?')[1] ?? '').get('pa') ?? '';
 
@@ -44,13 +89,17 @@ export default function UpiPaymentModal({
   };
 
   const handleSubmit = async () => {
+    if (requireScreenshot && !screenshot) {
+      setError('Please upload the screenshot of your payment first.');
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
       const res = await fetch(submitUtrUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ utr: 'N/A' }),
+        body: JSON.stringify(requireScreenshot ? { screenshot, utr: utr.trim() || undefined } : { utr: 'N/A' }),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -112,14 +161,47 @@ export default function UpiPaymentModal({
 
       <div className="rounded-xl px-3.5 py-3 mb-4 text-xs leading-relaxed text-gray-300"
         style={{ background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.25)' }}>
-        <p className="mb-1"><span className="font-bold text-white">1.</span> Scan the QR or use the UPI ID to pay {formatCurrency(amount)}.</p>
-        <p><span className="font-bold text-white">2.</span> Tap <span className="font-bold text-white">Confirm Payment</span> — <span className="font-bold text-amber-300">only after</span> your UPI payment succeeds.</p>
+        <p className="mb-1"><span className="font-bold text-white">1.</span> Scan the QR or use the UPI ID to pay <span className="font-bold text-white">exactly {formatCurrency(amount)}</span>.</p>
+        {requireScreenshot ? (
+          <p><span className="font-bold text-white">2.</span> Upload the <span className="font-bold text-white">screenshot</span> of the successful payment, then tap <span className="font-bold text-white">Confirm Payment</span>. We check every payment before activating.</p>
+        ) : (
+          <p><span className="font-bold text-white">2.</span> Tap <span className="font-bold text-white">Confirm Payment</span> — <span className="font-bold text-amber-300">only after</span> your UPI payment succeeds.</p>
+        )}
       </div>
+
+      {requireScreenshot && (
+        <div className="mb-4 space-y-3">
+          <label className="block cursor-pointer rounded-xl px-3.5 py-3 text-center transition-colors hover:bg-white/5"
+            style={{ border: `1px dashed ${screenshot ? 'rgba(74,222,128,0.6)' : 'rgba(245,210,122,0.6)'}` }}>
+            <input type="file" accept="image/*" className="hidden" disabled={submitting || preparing}
+              onChange={(e) => handleScreenshot(e.target.files?.[0])} />
+            {screenshot ? (
+              <span className="flex items-center gap-3 text-left">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={screenshot} alt="Payment screenshot" className="w-12 h-16 object-cover rounded-md flex-shrink-0" />
+                <span className="text-sm">
+                  <span className="block font-semibold text-green-300">✓ Screenshot added</span>
+                  <span className="block text-xs text-gray-400">Tap to change</span>
+                </span>
+              </span>
+            ) : (
+              <span className="text-sm font-semibold" style={{ color: '#f5d27a' }}>
+                {preparing ? 'Preparing…' : '📸 Upload payment screenshot'}
+              </span>
+            )}
+          </label>
+          <input type="text" inputMode="numeric" value={utr} maxLength={30}
+            onChange={(e) => setUtr(e.target.value)}
+            placeholder="UTR / reference number (optional)"
+            className="w-full px-3.5 py-2.5 rounded-xl text-sm text-white placeholder-gray-500 outline-none font-mono"
+            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)' }} />
+        </div>
+      )}
 
       {error && <p className="text-sm text-red-300 text-center mb-3">{error}</p>}
 
-      <PremiumButton onClick={handleSubmit} disabled={submitting}>
-        {submitting ? 'Submitting…' : 'Confirm Payment'}
+      <PremiumButton onClick={handleSubmit} disabled={submitting || preparing || (requireScreenshot && !screenshot)}>
+        {submitting ? (requireScreenshot ? 'Checking payment…' : 'Submitting…') : 'Confirm Payment'}
       </PremiumButton>
     </PremiumModal>
   );

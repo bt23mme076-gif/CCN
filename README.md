@@ -45,6 +45,7 @@ Copy `.env.example` to `.env` and fill in:
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Telegram admin alerts (optional) |
 | `CRON_SECRET` | Auth for `/api/cron/*` (expiry reminders) |
 | `VAPID_PRIVATE_KEY` | Web push (optional) |
+| `ANTHROPIC_API_KEY` | Reads UPI payment screenshots (Claude) to check amount, date and UTR (optional — without it screenshots are stored but not auto-checked) |
 | `DEFAULT_OPERATOR_SUBDOMAIN` | Operator used on `localhost` / bare domains (default `ccn`) |
 
 ## Setup

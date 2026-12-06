@@ -37,9 +37,11 @@
     "add-stream-ads-tables": "tsx scripts/migrations/add-stream-ads-tables.ts",
     "add-admin-push-operator-column": "tsx scripts/migrations/add-admin-push-operator-column.ts",
     "add-coupon-tables": "tsx scripts/migrations/add-coupon-tables.ts",
-    "add-availability-table": "tsx scripts/migrations/add-availability-table.ts"
+    "add-availability-table": "tsx scripts/migrations/add-availability-table.ts",
+    "add-payment-proofs-table": "tsx scripts/migrations/add-payment-proofs-table.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.106.1",
     "@types/qrcode": "^1.5.6",

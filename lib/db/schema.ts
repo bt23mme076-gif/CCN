@@ -425,6 +425,28 @@ export const couponRedemptions = pgTable('coupon_redemptions', {
   operatorIdx: index('coupon_redemptions_operator_id_idx').on(table.operator_id),
 }));
 
+// The payment screenshot a customer uploads after paying by UPI QR, what the AI
+// read off it, and the checks that came out of that. Kept out of `recharges`
+// so the (large) image never rides along on ordinary recharge queries.
+export const paymentProofs = pgTable('payment_proofs', {
+  id: text('id').primaryKey(),
+  recharge_id: text('recharge_id').notNull().unique().references(() => recharges.id, { onDelete: 'cascade' }),
+  operator_id: text('operator_id').references(() => operators.id),
+  image_data: text('image_data').notNull(), // data:image/jpeg;base64,...
+  utr: text('utr'),                       // what was finally used: read off the image, else typed
+  typed_utr: text('typed_utr'),           // what the customer typed, if anything
+  read_amount_paise: integer('read_amount_paise'),
+  read_date: text('read_date'),           // YYYY-MM-DD as shown on the screenshot
+  read_status: text('read_status'),       // 'success' | 'failed' | 'pending' | 'unknown'
+  ai_read: boolean('ai_read').default(false).notNull(), // false = AI unavailable / couldn't read it
+  amount_ok: boolean('amount_ok'),        // null = couldn't tell
+  date_ok: boolean('date_ok'),
+  utr_reused: boolean('utr_reused').default(false).notNull(),
+  created_at: timestamp('created_at').defaultNow().notNull(),
+}, (table) => ({
+  utrIdx: index('payment_proofs_utr_idx').on(table.utr),
+}));
+
 // "Is the admin around to activate recharges?" When enabled, online recharge
 // is open only until available_until; the admin extends it by answering the
 // Telegram bot (or from the admin panel). No row / disabled = always open.

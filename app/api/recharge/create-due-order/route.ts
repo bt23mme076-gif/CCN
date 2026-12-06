@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import { recharges, customers } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { generateOrderId } from '@/lib/utils';
-import { buildUpiLink } from '@/lib/payments/upi';
+import { buildUpiLink, withUniquePaise } from '@/lib/payments/upi';
 import { buildPayuTxnParams, isPayuEnabled } from '@/lib/payments/payu';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +30,10 @@ export async function POST(request: NextRequest) {
     }
 
     const orderId = generateOrderId();
-    const amountInPaise = c.outstanding_balance * 100;
+    const duePaise = c.outstanding_balance * 100;
+    const usePayu = await isPayuEnabled(user.customerId);
+    // The whole due is cleared even though a manual-UPI payment is a few paise less.
+    const amountInPaise = usePayu ? duePaise : withUniquePaise(duePaise);
 
     await db.insert(recharges).values({
       id: orderId,
@@ -40,14 +43,14 @@ export async function POST(request: NextRequest) {
       plan_id: null,
       plan_name: 'Due Payment',
       amount: amountInPaise,
-      due_amount_paise: amountInPaise,
+      due_amount_paise: duePaise,
       status: 'pending',
     });
 
     const upiLink = buildUpiLink(amountInPaise, `${c.name} - Due Payment`);
 
     const origin = request.nextUrl.origin;
-    const payu = await isPayuEnabled(user.customerId)
+    const payu = usePayu
       ? buildPayuTxnParams({
           txnid: orderId,
           amountPaise: amountInPaise,

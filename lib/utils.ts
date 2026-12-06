@@ -6,8 +6,10 @@ export function generateOrderId(): string {
   return `ORD-${timestamp}-${random}`;
 }
 
+// Shows paise only when there are some (₹350 vs ₹349.63) — manual-UPI orders
+// carry odd paise on purpose so they can be matched in the bank statement.
 export function formatCurrency(amountInPaise: number): string {
-  return `₹${(amountInPaise / 100).toFixed(0)}`;
+  return `₹${(amountInPaise / 100).toFixed(amountInPaise % 100 === 0 ? 0 : 2)}`;
 }
 
 export function formatDate(date: Date | null): string {

@@ -188,6 +188,27 @@ export async function POST() {
     `;
     log.push('availability_settings table: ok');
 
+    await migrationClient`
+      CREATE TABLE IF NOT EXISTS payment_proofs (
+        id TEXT PRIMARY KEY,
+        recharge_id TEXT NOT NULL UNIQUE REFERENCES recharges(id) ON DELETE CASCADE,
+        operator_id TEXT REFERENCES operators(id),
+        image_data TEXT NOT NULL,
+        utr TEXT,
+        typed_utr TEXT,
+        read_amount_paise INTEGER,
+        read_date TEXT,
+        read_status TEXT,
+        ai_read BOOLEAN NOT NULL DEFAULT false,
+        amount_ok BOOLEAN,
+        date_ok BOOLEAN,
+        utr_reused BOOLEAN NOT NULL DEFAULT false,
+        created_at TIMESTAMP NOT NULL DEFAULT now()
+      );
+    `;
+    await migrationClient`CREATE INDEX IF NOT EXISTS payment_proofs_utr_idx ON payment_proofs (utr);`;
+    log.push('payment_proofs table: ok');
+
     return NextResponse.json({ success: true, log });
   } catch (error) {
     console.error('Run migrations error:', error);

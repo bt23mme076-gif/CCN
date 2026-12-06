@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminAuth } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { recharges, customers } from '@/lib/db/schema';
+import { recharges, customers, paymentProofs } from '@/lib/db/schema';
 import { eq, desc, or, ilike, inArray, and, isNull, gt } from 'drizzle-orm';
 
 export const dynamic = 'force-dynamic';
@@ -82,11 +82,38 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Payment screenshot checks (not the image itself — that's fetched on demand).
+    const proofByRecharge = new Map<string, {
+      utr: string | null; ai_read: boolean; amount_ok: boolean | null; date_ok: boolean | null;
+      utr_reused: boolean; read_status: string | null; read_amount_paise: number | null;
+    }>();
+    if (results.length > 0) {
+      try {
+        const proofs = await db
+          .select({
+            recharge_id: paymentProofs.recharge_id,
+            utr: paymentProofs.utr,
+            ai_read: paymentProofs.ai_read,
+            amount_ok: paymentProofs.amount_ok,
+            date_ok: paymentProofs.date_ok,
+            utr_reused: paymentProofs.utr_reused,
+            read_status: paymentProofs.read_status,
+            read_amount_paise: paymentProofs.read_amount_paise,
+          })
+          .from(paymentProofs)
+          .where(inArray(paymentProofs.recharge_id, results.map((r) => r.recharge.id)));
+        for (const { recharge_id, ...p } of proofs) proofByRecharge.set(recharge_id, p);
+      } catch {
+        // payment_proofs not migrated yet — list still works, just without checks
+      }
+    }
+
     const withCurrentPlan = results.map((r) => ({
       ...r,
       currentPlan: (r.recharge.status === 'paid' || r.recharge.status === 'pending')
         ? currentPlanByKey.get(`${r.recharge.customer_id}|${r.recharge.connection_id ?? ''}`) ?? null
         : null,
+      proof: proofByRecharge.get(r.recharge.id) ?? null,
     }));
 
     return NextResponse.json({ recharges: withCurrentPlan });

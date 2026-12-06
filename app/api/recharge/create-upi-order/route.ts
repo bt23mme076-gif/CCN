@@ -5,7 +5,7 @@ import { recharges, customers } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { generateOrderId } from '@/lib/utils';
 import { resolveConnection } from '@/lib/connections';
-import { buildUpiLink } from '@/lib/payments/upi';
+import { buildUpiLink, withUniquePaise } from '@/lib/payments/upi';
 import { buildPayuTxnParams, isPayuEnabled } from '@/lib/payments/payu';
 import { rechargesPausedResponse } from '@/lib/rechargePause';
 
@@ -52,6 +52,8 @@ export async function POST(request: NextRequest) {
     }
 
     const rechargeId = generateOrderId();
+    const usePayu = await isPayuEnabled(user.customerId);
+    const amount = usePayu ? c.fast_recharge_amount : withUniquePaise(c.fast_recharge_amount);
 
     await db.insert(recharges).values({
       id: rechargeId,
@@ -60,17 +62,17 @@ export async function POST(request: NextRequest) {
       connection_id: resolvedConnectionId,
       plan_id: null,
       plan_name: 'Fast Recharge',
-      amount: c.fast_recharge_amount,
+      amount,
       status: 'pending',
     });
 
-    const upiLink = buildUpiLink(c.fast_recharge_amount, `${c.name} - Fast Recharge`);
+    const upiLink = buildUpiLink(amount, `${c.name} - Fast Recharge`);
 
     const origin = request.nextUrl.origin;
-    const payu = await isPayuEnabled(user.customerId)
+    const payu = usePayu
       ? buildPayuTxnParams({
           txnid: rechargeId,
-          amountPaise: c.fast_recharge_amount,
+          amountPaise: amount,
           productinfo: 'Fast Recharge',
           firstname: c.name,
           email: `${c.mobile}@ccn.atyant.in`,
@@ -81,7 +83,7 @@ export async function POST(request: NextRequest) {
         })
       : null;
 
-    return NextResponse.json({ orderId: rechargeId, upiLink, amount: c.fast_recharge_amount, payu });
+    return NextResponse.json({ orderId: rechargeId, upiLink, amount, payu });
   } catch (error) {
     console.error('UPI order error:', error);
     return NextResponse.json({ error: 'Failed to create order' }, { status: 500 });

@@ -6,6 +6,7 @@ import { formatCurrency, formatDateTime, getInitials, formatDateDMY, formatDispl
 import StatusBadge from '@/components/StatusBadge';
 import RechargePauseControl from '@/components/RechargePauseControl';
 import AvailabilityControl from '@/components/AvailabilityControl';
+import PaymentProofView, { type ProofSummary } from '@/components/PaymentProofView';
 
 interface Stats { pendingCount: number; todayRevenue: number; monthRevenue: number; totalRevenue: number; totalCustomers: number; }
 interface PendingRecharge {
@@ -13,6 +14,8 @@ interface PendingRecharge {
   customer: { name: string; mobile: string; stb_number: string; area: string; };
   // Customer's running base plan, if any — activating this order chains it after that plan ends.
   currentPlan?: { name: string; expires_at: string } | null;
+  // Checks on the UPI payment screenshot the customer uploaded, if any.
+  proof?: ProofSummary | null;
 }
 
 type DetailKey = 'today' | 'month' | 'customers';
@@ -475,7 +478,7 @@ export default function PendingActivationsPage() {
           </div>
         ) : (
           <div className="divide-y" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
-            {recharges.map(({ recharge, customer, currentPlan }) => {
+            {recharges.map(({ recharge, customer, currentPlan, proof }) => {
               // A renewal paid while a base plan is still running: Activate chains it after that plan.
               const queued = !!currentPlan && !recharge.plan_name.toUpperCase().startsWith('ALA CARTE');
               return (
@@ -505,11 +508,12 @@ export default function PendingActivationsPage() {
                         ? `Paid: ${formatDateTime(new Date(recharge.paid_at))}`
                         : `Ordered: ${formatDateTime(new Date(recharge.created_at))} (unpaid)`}
                     </p>
-                    {recharge.upi_reference && (
+                    {recharge.upi_reference && recharge.upi_reference !== 'screenshot' && (
                       <p className="text-xs mt-1" style={{ color: '#34d399' }}>
                         UPI UTR: {recharge.upi_reference}
                       </p>
                     )}
+                    {proof && <PaymentProofView rechargeId={recharge.id} proof={proof} />}
                     {!!recharge.due_amount_paise && recharge.due_amount_paise > 0 && (
                       <p className="text-xs mt-1" style={{ color: '#fbbf24' }}>
                         Includes due: {formatCurrency(recharge.due_amount_paise)}

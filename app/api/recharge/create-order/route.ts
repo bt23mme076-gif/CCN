@@ -7,7 +7,7 @@ import { generateOrderId } from '@/lib/utils';
 import { z } from 'zod';
 import { resolveConnection } from '@/lib/connections';
 import { calcDurationPricing, isValidMonths } from '@/lib/planDuration';
-import { buildUpiLink } from '@/lib/payments/upi';
+import { buildUpiLink, withUniquePaise } from '@/lib/payments/upi';
 import { buildPayuTxnParams, isPayuEnabled } from '@/lib/payments/payu';
 import { rechargesPausedResponse } from '@/lib/rechargePause';
 import { quoteCoupon, saveCouponForOrder } from '@/lib/couponOrder';
@@ -99,7 +99,8 @@ export async function POST(request: NextRequest) {
     // Bundle any pre-existing due into this same payment instead of forcing
     // a separate transaction — customer pays plan + due together in one go.
     const dueAmountPaise = customer[0].outstanding_balance > 0 ? customer[0].outstanding_balance * 100 : 0;
-    const totalAmount = planAmount + dueAmountPaise;
+    const usePayu = await isPayuEnabled(user.customerId);
+    const totalAmount = usePayu ? planAmount + dueAmountPaise : withUniquePaise(planAmount + dueAmountPaise);
 
     // Clean up stale unpaid attempts for the same plan/connection.
     await db
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest) {
     const upiLink = buildUpiLink(totalAmount, `${customer[0].name} - ${displayPlanName}`);
 
     const origin = request.nextUrl.origin;
-    const payu = await isPayuEnabled(user.customerId)
+    const payu = usePayu
       ? buildPayuTxnParams({
           txnid: rechargeId,
           amountPaise: totalAmount,
