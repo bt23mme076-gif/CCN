@@ -5,7 +5,7 @@ import { recharges, customers } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { generateOrderId } from '@/lib/utils';
 import { resolveConnection } from '@/lib/connections';
-import { buildUpiLink, withUniquePaise } from '@/lib/payments/upi';
+import { buildUpiLink } from '@/lib/payments/upi';
 import { buildPayuTxnParams, isPayuEnabled } from '@/lib/payments/payu';
 import { rechargesPausedResponse } from '@/lib/rechargePause';
 
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
 
     const rechargeId = generateOrderId();
     const usePayu = await isPayuEnabled(user.customerId);
-    const amount = usePayu ? c.fast_recharge_amount : withUniquePaise(c.fast_recharge_amount);
+    const amount = c.fast_recharge_amount;
 
     await db.insert(recharges).values({
       id: rechargeId,
