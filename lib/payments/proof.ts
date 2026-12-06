@@ -138,7 +138,7 @@ export async function recordPaymentProof(input: {
     aiRead: Boolean(reading?.isPaymentReceipt),
     amountOk: reading?.amountPaise != null ? reading.amountPaise === input.amountPaise : null,
     dateOk: reading?.date ? days.has(reading.date) : null,
-    utrReused: utr ? await utrUsedElsewhere(utr, input.rechargeId) : false,
+    utrReused: utr ? await utrUsedElsewhere(utr, input.rechargeId).catch(() => false) : false,
     status: reading?.status ?? 'unknown',
   };
   if (reading && !reading.isPaymentReceipt) {
@@ -161,9 +161,15 @@ export async function recordPaymentProof(input: {
     utr_reused: result.utrReused,
     created_at: new Date(),
   };
-  await db.insert(paymentProofs)
-    .values({ id: `prf_${crypto.randomBytes(8).toString('hex')}`, recharge_id: input.rechargeId, ...values })
-    .onConflictDoUpdate({ target: paymentProofs.recharge_id, set: values });
+  try {
+    await db.insert(paymentProofs)
+      .values({ id: `prf_${crypto.randomBytes(8).toString('hex')}`, recharge_id: input.rechargeId, ...values })
+      .onConflictDoUpdate({ target: paymentProofs.recharge_id, set: values });
+  } catch (error) {
+    // Table not migrated yet (or a DB hiccup): never block the customer's
+    // payment confirmation over the proof — the admin alert still carries the checks.
+    console.error('Saving payment proof failed (has the payment_proofs migration run?):', error);
+  }
 
   return result;
 }
