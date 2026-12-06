@@ -23,8 +23,12 @@ export async function POST(
     const { id } = await params;
     const { screenshot, utr } = schema.parse(await request.json());
 
-    if (!screenshot || !parseImageDataUrl(screenshot)) {
-      return NextResponse.json({ error: 'Please upload a screenshot of your payment. (If you just updated the app, refresh the page and try again.)' }, { status: 400 });
+    // The website sends a plain confirm ({ utr: 'N/A' }); a screenshot is optional.
+    if (screenshot && !parseImageDataUrl(screenshot)) {
+      return NextResponse.json({ error: 'This screenshot could not be read. Please try another image.' }, { status: 400 });
+    }
+    if (!screenshot && !utr) {
+      return NextResponse.json({ error: 'Required' }, { status: 400 });
     }
 
     const recharge = await db.select().from(recharges).where(eq(recharges.id, id)).limit(1);
@@ -36,18 +40,21 @@ export async function POST(
     }
 
     const typedUtr = utr && utr !== 'N/A' ? utr : null;
-    const proof = await recordPaymentProof({
-      rechargeId: id,
-      operatorId: recharge[0].operator_id,
-      amountPaise: recharge[0].amount,
-      orderCreatedAt: new Date(recharge[0].created_at),
-      imageData: screenshot,
-      typedUtr,
-    });
+    const proof = screenshot
+      ? await recordPaymentProof({
+          rechargeId: id,
+          operatorId: recharge[0].operator_id,
+          amountPaise: recharge[0].amount,
+          orderCreatedAt: new Date(recharge[0].created_at),
+          imageData: screenshot,
+          typedUtr,
+        })
+      : null;
+    const reference = proof ? proof.utr ?? 'screenshot' : utr!;
 
     await db
       .update(recharges)
-      .set({ status: 'paid', upi_reference: proof.utr ?? 'screenshot', paid_at: new Date() })
+      .set({ status: 'paid', upi_reference: reference, paid_at: new Date() })
       .where(eq(recharges.id, id));
 
     const customer = await db.select().from(customers).where(eq(customers.id, recharge[0].customer_id)).limit(1);
@@ -56,7 +63,9 @@ export async function POST(
       const amount = formatCurrency(recharge[0].amount);
       await notifyAdmin(recharge[0].operator_id, {
         title: '💳 UPI Payment Claimed — Verify & Activate',
-        body: `${c.name} paid ${amount} for ${recharge[0].plan_name} via UPI${proof.utr ? ` (UTR: ${proof.utr})` : ''}, Quick Recharge.\n${proofSummary(proof, amount)}\nConfirm in PhonePe Business, then activate.`,
+        body: proof
+          ? `${c.name} paid ${amount} for ${recharge[0].plan_name} via UPI${proof.utr ? ` (UTR: ${proof.utr})` : ''}, Quick Recharge.\n${proofSummary(proof, amount)}\nConfirm in PhonePe Business, then activate.`
+          : `${c.name} paid ${amount} for ${recharge[0].plan_name} via UPI (UTR: ${reference}, Quick Recharge). Confirm it in PhonePe Business, then activate.`,
         url: '/admin/pending',
         tag: `recharge-${id}`,
       });

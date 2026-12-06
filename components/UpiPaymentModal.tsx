@@ -12,7 +12,7 @@ interface UpiPaymentModalProps {
   onSubmitted: () => void;
   onCancel: () => void;
   title?: string;
-  /** Ask for the payment screenshot (+ optional UTR). Defaults to on for recharge orders. */
+  /** Ask for the payment screenshot (+ optional UTR). Off by default — the website uses plain "Confirm Payment". */
   requireScreenshot?: boolean;
 }
 
@@ -49,7 +49,7 @@ export default function UpiPaymentModal({
   onSubmitted,
   onCancel,
   title = 'Pay via Scan & Confirm',
-  requireScreenshot = /\/api\/(recharge|guest)\//.test(submitUtrUrl),
+  requireScreenshot = false,
 }: UpiPaymentModalProps) {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
