@@ -30,6 +30,35 @@ if (typeof window !== 'undefined' && !(window as any).__ccnAdminFetchPatched) {
   };
 }
 
+type NavItem = { href: string; label: string; icon: string; desc: string };
+
+const NAV_ITEMS: NavItem[] = [
+  { href: '/admin/pending', label: 'Pending', icon: '⏳', desc: 'Activations' },
+  { href: '/admin/recharges', label: 'Recharges', icon: '💳', desc: 'All orders' },
+  { href: '/admin/revenue', label: 'Revenue', icon: '📊', desc: 'Earnings & charts' },
+  { href: '/admin/expiring', label: 'Expiring', icon: '🔔', desc: 'Plans expiring soon' },
+  { href: '/admin/autopay', label: 'AutoPay', icon: '🔁', desc: 'Monthly mandates' },
+  { href: '/admin/deliveries', label: 'Deliveries', icon: '🚚', desc: 'Deliveries' },
+  { href: '/admin/customers', label: 'Customers', icon: '👥', desc: 'Manage users' },
+  { href: '/admin/plans', label: 'Plans', icon: '📋', desc: 'Manage plans' },
+  { href: '/admin/accessories', label: 'Accessories', icon: '📦', desc: 'Manage products' },
+  { href: '/admin/advertisements', label: 'Ads', icon: '📢', desc: 'Business posters' },
+  { href: '/admin/stream-ads', label: 'Live Ads', icon: '📺', desc: 'Stream banner bookings' },
+  { href: '/admin/coupon', label: 'Daily Coupon', icon: '🎟️', desc: 'Code for the channel' },
+  { href: '/admin/expenses', label: 'Expenses', icon: '💰', desc: 'Payroll & costs' },
+  { href: '/admin/retrack', label: 'Retrack', icon: '📺', desc: 'STB retrack requests' },
+  { href: '/admin/settings', label: 'Settings', icon: '⚙️', desc: 'Config' },
+];
+
+const NAV_ORDER_KEY = 'ccn_admin_nav_order';
+
+// The saved order first; anything not in it (e.g. a page added later) keeps its default spot at the end.
+function applyNavOrder(order: string[]): NavItem[] {
+  const byHref = new Map(NAV_ITEMS.map((i) => [i.href, i]));
+  const ordered = order.map((h) => byHref.get(h)).filter((i): i is NavItem => Boolean(i));
+  return [...ordered, ...NAV_ITEMS.filter((i) => !order.includes(i.href))];
+}
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -37,6 +66,36 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [navOrder, setNavOrder] = useState<string[]>([]);
+  const [sorting, setSorting] = useState(false);
+
+  // The admin's own menu order, kept on this device.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(NAV_ORDER_KEY) || '[]');
+      if (Array.isArray(saved)) setNavOrder(saved.filter((h): h is string => typeof h === 'string'));
+    } catch { /* storage unavailable or bad JSON — keep the default order */ }
+  }, []);
+
+  const saveNavOrder = (order: string[]) => {
+    setNavOrder(order);
+    try { localStorage.setItem(NAV_ORDER_KEY, JSON.stringify(order)); } catch { /* storage unavailable */ }
+  };
+  const moveNav = (href: string, step: -1 | 1) => {
+    const list = applyNavOrder(navOrder).map((i) => i.href);
+    const from = list.indexOf(href);
+    const to = from + step;
+    if (from < 0 || to < 0 || to >= list.length) return;
+    [list[from], list[to]] = [list[to], list[from]];
+    saveNavOrder(list);
+  };
+  const moveNavToTop = (href: string) => {
+    saveNavOrder([href, ...applyNavOrder(navOrder).map((i) => i.href).filter((h) => h !== href)]);
+  };
+  const resetNavOrder = () => {
+    setNavOrder([]);
+    try { localStorage.removeItem(NAV_ORDER_KEY); } catch { /* storage unavailable */ }
+  };
 
   useEffect(() => {
     if (pathname === '/admin/login') { setLoading(false); return; }
@@ -91,23 +150,49 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     router.push('/admin/login');
   };
 
-  const navItems = [
-    { href: '/admin/pending', label: 'Pending', icon: '⏳', desc: 'Activations' },
-    { href: '/admin/recharges', label: 'Recharges', icon: '💳', desc: 'All orders' },
-    { href: '/admin/revenue', label: 'Revenue', icon: '📊', desc: 'Earnings & charts' },
-    { href: '/admin/expiring', label: 'Expiring', icon: '🔔', desc: 'Plans expiring soon' },
-    { href: '/admin/autopay', label: 'AutoPay', icon: '🔁', desc: 'Monthly mandates' },
-    { href: '/admin/deliveries', label: 'Deliveries', icon: '🚚', desc: 'Deliveries' },
-    { href: '/admin/customers', label: 'Customers', icon: '👥', desc: 'Manage users' },
-    { href: '/admin/plans', label: 'Plans', icon: '📋', desc: 'Manage plans' },
-    { href: '/admin/accessories', label: 'Accessories', icon: '📦', desc: 'Manage products' },
-    { href: '/admin/advertisements', label: 'Ads', icon: '📢', desc: 'Business posters' },
-    { href: '/admin/stream-ads', label: 'Live Ads', icon: '📺', desc: 'Stream banner bookings' },
-    { href: '/admin/coupon', label: 'Daily Coupon', icon: '🎟️', desc: 'Code for the channel' },
-    { href: '/admin/expenses', label: 'Expenses', icon: '💰', desc: 'Payroll & costs' },
-    { href: '/admin/retrack', label: 'Retrack', icon: '📺', desc: 'STB retrack requests' },
-    { href: '/admin/settings', label: 'Settings', icon: '⚙️', desc: 'Config' },
-  ];
+  const navItems = applyNavOrder(navOrder);
+
+  // Sort mode: each menu item gets "to top / up / down" buttons instead of being a link.
+  const sortControls = (
+    <div className="flex items-center gap-2 px-1 pb-2">
+      {sorting ? (
+        <>
+          <button onClick={() => setSorting(false)}
+            className="flex-1 px-3 py-2 rounded-lg text-xs font-bold text-white"
+            style={{ background: 'linear-gradient(135deg, #e63946, #f77f00)' }}>
+            ✓ Done
+          </button>
+          <button onClick={resetNavOrder}
+            className="px-3 py-2 rounded-lg text-xs font-semibold text-gray-300 hover:text-white"
+            style={{ border: '1px solid rgba(255,255,255,0.15)' }}>
+            Reset
+          </button>
+        </>
+      ) : (
+        <button onClick={() => setSorting(true)}
+          className="w-full px-3 py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/5 text-left"
+          style={{ border: '1px dashed rgba(255,255,255,0.12)' }}>
+          ⇅ Sort menu
+        </button>
+      )}
+    </div>
+  );
+
+  const sortRow = (item: NavItem, index: number) => {
+    const btn = 'w-8 h-8 flex-shrink-0 rounded-lg text-sm font-bold text-white disabled:opacity-25 hover:bg-white/10';
+    const btnStyle = { border: '1px solid rgba(255,255,255,0.15)' };
+    const last = index === navItems.length - 1;
+    return (
+      <div key={item.href} className="flex items-center gap-1.5 px-3 py-2 rounded-xl"
+        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <span className="text-lg">{item.icon}</span>
+        <span className="flex-1 min-w-0 truncate text-sm font-semibold text-gray-200">{item.label}</span>
+        <button onClick={() => moveNavToTop(item.href)} disabled={index === 0} className={btn} style={btnStyle} title="Move to top" aria-label={`Move ${item.label} to top`}>⤒</button>
+        <button onClick={() => moveNav(item.href, -1)} disabled={index === 0} className={btn} style={btnStyle} title="Move up" aria-label={`Move ${item.label} up`}>↑</button>
+        <button onClick={() => moveNav(item.href, 1)} disabled={last} className={btn} style={btnStyle} title="Move down" aria-label={`Move ${item.label} down`}>↓</button>
+      </div>
+    );
+  };
 
   const sidebarBg = 'linear-gradient(180deg, #0f0c29 0%, #1a1040 40%, #0f0c29 100%)';
 
@@ -144,8 +229,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
         {mobileMenuOpen && (
           <div className="border-t animate-fadeIn" style={{ borderColor: 'rgba(99,102,241,0.2)' }}>
-            <nav className="py-2">
-              {navItems.map((item) => (
+            <nav className="py-2 max-h-[calc(100vh-4rem)] overflow-y-auto">
+              <div className="px-3 pt-1">{sortControls}</div>
+              {sorting ? (
+                <div className="px-3 pb-2 space-y-2">{navItems.map(sortRow)}</div>
+              ) : navItems.map((item) => (
                 <Link key={item.href} href={item.href}
                   className={`flex items-center gap-3 px-4 py-3 transition-all ${
                     pathname === item.href
@@ -191,7 +279,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           {/* Nav */}
           <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-            {navItems.map((item) => {
+            {sortControls}
+            {sorting ? navItems.map(sortRow) : navItems.map((item) => {
               const isActive = pathname === item.href;
               return (
                 <Link key={item.href} href={item.href}
