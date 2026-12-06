@@ -5,7 +5,7 @@ import { paymentProofs, recharges } from '@/lib/db/schema';
 import { and, eq, ne, or } from 'drizzle-orm';
 
 // Manual UPI (scan QR → pay → confirm) can't be verified by a bank callback,
-// so the customer uploads the payment screenshot. Claude reads the UTR,
+// so the customer uploads the payment screenshot. Claude (Haiku 5.5) reads the UTR,
 // amount, date and status off it, and we flag anything that doesn't add up:
 // wrong amount, not today's payment, or a UTR already used on another order.
 // The admin still makes the final call; this just makes fakes easy to spot.
@@ -58,11 +58,11 @@ export async function readPaymentScreenshot(dataUrl: string): Promise<Screenshot
 
   try {
     const client = new Anthropic({ timeout: 30_000, maxRetries: 1 });
-    const response = await client.beta.messages.create({
-      model: 'claude-opus-5-5',
+    // Haiku: reading a payment screen is simple, and it keeps each check to a few paise.
+    // (Haiku has no server-side refusal fallback; a refusal just means "not auto-checked".)
+    const response = await client.messages.create({
+      model: 'claude-haiku-5-5',
       max_tokens: 4000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
       output_config: {
         effort: 'low',
         format: { type: 'json_schema', schema: READING_SCHEMA },
