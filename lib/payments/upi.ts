@@ -3,6 +3,8 @@
 const UPI_VPA = process.env.UPI_VPA || 'Q055481811@ybl';
 const UPI_PAYEE_NAME = process.env.UPI_PAYEE_NAME || 'Chandni Cable Network';
 
+export const upiPayeeId = () => UPI_VPA;
+
 /**
  * Knocks 1–99 random paise off a manual-UPI order (₹350 → ₹349.63), so each
  * order's amount is practically unique and the admin can match it exactly
