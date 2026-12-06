@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import sharp from 'sharp';
 import { db } from '@/lib/db';
-import { customers, customerPriceOverrides, plans, recharges, whatsappSessions } from '@/lib/db/schema';
+import { customers, customerPriceOverrides, paymentProofs, plans, recharges, whatsappSessions } from '@/lib/db/schema';
 import { and, asc, desc, eq, gt, isNull } from 'drizzle-orm';
 import { getOperatorBySubdomain } from '@/lib/db/tenant';
 import { findCustomerByStbOrMobile } from '@/lib/guestLookup';
@@ -140,6 +140,12 @@ export async function handleWhatsAppMessage(msg: InboundMessage) {
   if (choice?.startsWith('plan:')) return createOrder(waId, customer, current?.connection_id ?? 'primary', choice.slice(5));
 
   const lower = text.toLowerCase();
+  const digits = text.replace(/[\s-]/g, '');
+  if (current?.state === 'awaiting_utr' && /^\d{6,30}$/.test(digits)) return saveTypedUtr(waId, current, customer, digits);
+  if (current?.state === 'awaiting_utr' && !choice && lower !== 'menu' && lower !== 'recharge') {
+    await sendWhatsAppText(waId, 'Kripya sirf *UTR / Reference number* (ankon mein) type karein — ye UPI app ke payment receipt mein dikhta hai.');
+    return;
+  }
   if (['status', 'plan', 'expiry', 'validity'].includes(lower)) return sendStatus(waId, customer);
   if (current?.state === 'awaiting_screenshot' && /^\d{6,}$/.test(text.replace(/\s/g, ''))) {
     await sendWhatsAppText(waId, 'Dhanyavaad! UTR ke saath payment ka *screenshot* bhi bhejein 📸 — screenshot se hi hum payment check karte hain.');
@@ -333,7 +339,8 @@ async function handleScreenshot(waId: string, session: Session | null, customer:
     .set({ status: 'paid', upi_reference: proof.utr ?? 'screenshot', paid_at: new Date() })
     .where(eq(recharges.id, recharge.id));
   await clearDue(customer.id, recharge.due_amount_paise);
-  await saveSession(waId, { state: 'paid' });
+  // No UTR read off the image → ask the customer to type it, so the admin portal always gets one.
+  await saveSession(waId, { state: proof.utr ? 'paid' : 'awaiting_utr' });
 
   const amountLabel = formatCurrency(recharge.amount);
   await notifyAdmin(recharge.operator_id, {
@@ -343,9 +350,43 @@ async function handleScreenshot(waId: string, session: Session | null, customer:
     tag: `recharge-${recharge.id}`,
   });
 
+  if (!proof.utr) {
+    await sendWhatsAppText(
+      waId,
+      `🙏 Screenshot mil gaya! Usmein *UTR / Reference number* saaf nahi dikh raha.\nKripya UPI app mein dikhne wala *12 ankon ka UTR number* yahin type kar dein.`,
+    );
+    return;
+  }
   await sendWhatsAppText(
     waId,
-    `🎉 Dhanyavaad ${firstName(customer.name)} ji! ${amountLabel} ke payment ka screenshot mil gaya.\nHum payment check karke aapka *${recharge.plan_name}* plan jaldi chalu kar denge — chalu hote hi yahin bata denge. 📺`,
+    `🎉 Dhanyavaad ${firstName(customer.name)} ji! ${amountLabel} ka payment mil gaya (UTR: ${proof.utr}).\nHum payment check karke aapka *${recharge.plan_name}* plan jaldi chalu kar denge — chalu hote hi yahin bata denge. 📺`,
+  );
+}
+
+/** The customer typed the UTR the AI couldn't read off their screenshot. */
+async function saveTypedUtr(waId: string, session: Session, customer: Customer, utr: string) {
+  if (!session.recharge_id) return start(waId, customer);
+  const [recharge] = await db.update(recharges)
+    .set({ upi_reference: utr })
+    .where(and(eq(recharges.id, session.recharge_id), eq(recharges.customer_id, customer.id)))
+    .returning();
+  if (!recharge) return start(waId, customer);
+  try {
+    await db.update(paymentProofs).set({ utr, typed_utr: utr }).where(eq(paymentProofs.recharge_id, recharge.id));
+  } catch {
+    // proof table missing — the UTR is already on the order itself
+  }
+  await saveSession(waId, { state: 'paid' });
+
+  await notifyAdmin(recharge.operator_id, {
+    title: '🧾 UTR received on WhatsApp',
+    body: `${customer.name} — ${recharge.plan_name} ${formatCurrency(recharge.amount)}: UTR ${utr}. Check it in PhonePe Business, then activate.`,
+    url: '/admin/pending',
+    tag: `recharge-${recharge.id}`,
+  });
+  await sendWhatsAppText(
+    waId,
+    `✅ Dhanyavaad! UTR ${utr} mil gaya.\nHum payment check karke aapka *${recharge.plan_name}* plan jaldi chalu kar denge — chalu hote hi yahin bata denge. 📺`,
   );
 }
 
