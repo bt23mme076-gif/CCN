@@ -209,21 +209,6 @@ export async function POST() {
     await migrationClient`CREATE INDEX IF NOT EXISTS payment_proofs_utr_idx ON payment_proofs (utr);`;
     log.push('payment_proofs table: ok');
 
-    await migrationClient`
-      CREATE TABLE IF NOT EXISTS whatsapp_sessions (
-        wa_id TEXT PRIMARY KEY,
-        customer_id TEXT REFERENCES customers(id) ON DELETE SET NULL,
-        connection_id TEXT,
-        state TEXT NOT NULL DEFAULT 'idle',
-        recharge_id TEXT,
-        last_message_id TEXT,
-        last_inbound_at TIMESTAMP,
-        updated_at TIMESTAMP NOT NULL DEFAULT now()
-      );
-    `;
-    await migrationClient`CREATE INDEX IF NOT EXISTS whatsapp_sessions_customer_id_idx ON whatsapp_sessions (customer_id);`;
-    log.push('whatsapp_sessions table: ok');
-
     return NextResponse.json({ success: true, log });
   } catch (error) {
     console.error('Run migrations error:', error);

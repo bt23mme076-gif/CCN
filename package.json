@@ -38,8 +38,7 @@
     "add-admin-push-operator-column": "tsx scripts/migrations/add-admin-push-operator-column.ts",
     "add-coupon-tables": "tsx scripts/migrations/add-coupon-tables.ts",
     "add-availability-table": "tsx scripts/migrations/add-availability-table.ts",
-    "add-payment-proofs-table": "tsx scripts/migrations/add-payment-proofs-table.ts",
-    "add-whatsapp-sessions-table": "tsx scripts/migrations/add-whatsapp-sessions-table.ts"
+    "add-payment-proofs-table": "tsx scripts/migrations/add-payment-proofs-table.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
