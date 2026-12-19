@@ -42,10 +42,20 @@ async function compressScreenshot(file: File): Promise<string> {
   }
 }
 
-// A large, clean QR card (amount + UPI ID) that UPI apps can scan from the gallery.
+// A fresh reference shown under every QR, so each QR looks newly generated.
+// Display only: it is not put inside the UPI link and is not stored anywhere.
+// No 0/O or 1/I, so it reads cleanly.
+function newTxnCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(10);
+  crypto.getRandomValues(bytes);
+  return 'TXN' + Array.from(bytes, (b) => chars[b % chars.length]).join('');
+}
+
+// A large, clean QR (with a proper quiet zone) and its txn code, nothing else.
 // The on-screen QR is small (240px, thin margin) and many apps fail to read it from a photo.
-async function buildQrCard(upiLink: string, amountText: string, upiId: string): Promise<Blob> {
-  const W = 720, H = 1000, Q = 600;
+async function buildQrCard(upiLink: string, txnCode: string): Promise<Blob> {
+  const W = 720, H = 780, Q = 640;
   const qr = document.createElement('canvas');
   await QRCode.toCanvas(qr, upiLink, { width: Q, margin: 4, errorCorrectionLevel: 'M' });
   const canvas = document.createElement('canvas');
@@ -55,22 +65,11 @@ async function buildQrCard(upiLink: string, amountText: string, upiId: string): 
   if (!ctx) throw new Error('Could not create the QR image');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(qr, (W - Q) / 2, 30, Q, Q);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#555555';
-  ctx.font = '600 30px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-  ctx.fillText('Scan with any UPI app', W / 2, 70);
-  ctx.fillStyle = '#111111';
-  ctx.font = '800 64px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-  ctx.fillText(amountText, W / 2, 150);
-  ctx.drawImage(qr, (W - Q) / 2, 190, Q, Q);
-  if (upiId) {
-    ctx.fillStyle = '#333333';
-    ctx.font = '600 30px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    ctx.fillText(upiId, W / 2, 850);
-  }
-  ctx.fillStyle = '#777777';
-  ctx.font = '500 24px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-  ctx.fillText(`Pay exactly ${amountText}`, W / 2, 910);
+  ctx.fillStyle = '#222222';
+  ctx.font = '700 40px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  ctx.fillText(txnCode, W / 2, 730);
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not create the QR image'))), 'image/png'));
 }
@@ -113,7 +112,10 @@ export default function UpiPaymentModal({
 
   const upiId = new URLSearchParams(upiLink.split('?')[1] ?? '').get('pa') ?? '';
 
+  const [txnCode, setTxnCode] = useState('');
+
   useEffect(() => {
+    setTxnCode(newTxnCode());
     QRCode.toDataURL(upiLink, { width: 240, margin: 1 }).then(setQrDataUrl).catch(() => {});
   }, [upiLink]);
 
@@ -133,10 +135,10 @@ export default function UpiPaymentModal({
   const handleSaveQr = async () => {
     setSaving(true);
     setSaveHint(false);
-    const amountText = formatCurrency(amount);
-    const fileName = `upi-qr-${amountText.replace(/[^\d.]/g, '')}.png`;
+    const code = txnCode || newTxnCode();
+    const fileName = `qr-${code}.png`;
     try {
-      const blob = await buildQrCard(upiLink, amountText, upiId);
+      const blob = await buildQrCard(upiLink, code);
       const file = new File([blob], fileName, { type: 'image/png' });
       if (isIOS() && navigator.canShare?.({ files: [file] })) {
         try {
@@ -199,6 +201,9 @@ export default function UpiPaymentModal({
           <div className="p-3 bg-white rounded-2xl" style={{ boxShadow: '0 0 0 4px rgba(245,210,122,0.25), 0 12px 40px rgba(0,0,0,0.4)' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qrDataUrl} alt="UPI QR Code" className="w-44 h-44 sm:w-48 sm:h-48" />
+            {txnCode && (
+              <p className="mt-1.5 text-center text-[11px] font-bold tracking-wider text-gray-800 font-mono">{txnCode}</p>
+            )}
           </div>
         ) : (
           <div className="w-44 h-44 sm:w-48 sm:h-48 rounded-2xl flex items-center justify-center text-gray-400 text-sm"
