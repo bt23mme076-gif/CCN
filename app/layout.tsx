@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { getCurrentOperator } from "@/lib/db/tenant";
+import FestiveTheme from "@/components/FestiveTheme";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,6 +24,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#1a1a2e" />
       </head>
       <body className="font-sans antialiased">
+        <FestiveTheme />
         {children}
         <Analytics />
         <script

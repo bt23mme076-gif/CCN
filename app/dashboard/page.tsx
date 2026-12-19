@@ -190,7 +190,7 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen" style={portalBg}>
       {/* Header */}
-      <nav className="sticky top-0 z-30 shadow-lg" style={{
+      <nav className="sticky top-0 z-30 shadow-lg festive-lights" style={{
         background: 'linear-gradient(135deg, #0f0c29 0%, #302b63 40%, #24243e 70%, #1a1a4e 100%)',
         borderBottom: '1px solid rgba(255,255,255,0.08)',
       }}>
@@ -198,7 +198,7 @@ export default function DashboardPage() {
         <div className="w-full px-4 sm:px-6">
           <div className="flex justify-between items-center h-16">
             <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 group">
-              <div className="relative">
+              <div className="relative festive-hat">
                 <div className="absolute inset-0 rounded-lg blur-sm opacity-60 group-hover:opacity-90 transition-opacity" style={{ background: 'linear-gradient(135deg, #e94560, #f5a623)' }} />
                 <Image src={branding.logo_url || '/logo.jpg'} alt={branding.name} width={40} height={40} className="relative h-10 w-10 rounded-lg object-cover border border-white/20" />
               </div>

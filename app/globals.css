@@ -381,3 +381,56 @@ body::after {
     }
   }
 }
+
+/* Festive theme (Christmas / New Year). <FestiveTheme /> sets html[data-festive]
+   from 20 Dec to 2 Jan on customer pages; these rules do nothing otherwise. */
+html[data-festive] .festive-hat::after {
+  content: '';
+  position: absolute;
+  top: -15px;
+  left: -10px;
+  width: 32px;
+  height: 26px;
+  background: url('/festive/santa-hat.svg') no-repeat center / contain;
+  transform: rotate(-18deg);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Fairy lights hanging under the header: a thin wire and coloured bulbs that
+   glow softly (one slow swell every few seconds, no flashing). */
+html[data-festive] .festive-lights::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+  z-index: 1;
+}
+html[data-festive] .festive-lights::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -12px;
+  height: 12px;
+  background-image:
+    radial-gradient(circle at 10px 6px, #ff5a5a 3.5px, transparent 4.5px),
+    radial-gradient(circle at 30px 6px, #ffd24d 3.5px, transparent 4.5px),
+    radial-gradient(circle at 50px 6px, #4ade80 3.5px, transparent 4.5px),
+    radial-gradient(circle at 70px 6px, #60a5fa 3.5px, transparent 4.5px);
+  background-size: 80px 12px;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 0 3px rgba(255, 230, 150, 0.9));
+  animation: festive-glow 3.2s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes festive-glow {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
