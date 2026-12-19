@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatDateTime, getInitials, formatDateDMY, formatDisplayEndDate } from '@/lib/utils';
 import StatusBadge from '@/components/StatusBadge';
-import AvailabilityControl from '@/components/AvailabilityControl';
 import PaymentProofView, { type ProofSummary } from '@/components/PaymentProofView';
 
 interface Stats { pendingCount: number; todayRevenue: number; monthRevenue: number; totalRevenue: number; totalCustomers: number; }
@@ -352,8 +351,6 @@ export default function PendingActivationsPage() {
           {voiceAlertsOn ? '🔊 Voice Alerts ON' : '🔇 Voice Alerts OFF'}
         </button>
       </div>
-
-      <AvailabilityControl />
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4">

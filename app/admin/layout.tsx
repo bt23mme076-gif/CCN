@@ -35,6 +35,7 @@ type NavItem = { href: string; label: string; icon: string; desc: string };
 const NAV_ITEMS: NavItem[] = [
   { href: '/admin/pending', label: 'Pending', icon: '⏳', desc: 'Activations' },
   { href: '/admin/recharges', label: 'Recharges', icon: '💳', desc: 'All orders' },
+  { href: '/admin/online-recharge', label: 'Website On/Off', icon: '🟢', desc: 'Open or close online recharge' },
   { href: '/admin/revenue', label: 'Revenue', icon: '📊', desc: 'Earnings & charts' },
   { href: '/admin/expiring', label: 'Expiring', icon: '🔔', desc: 'Plans expiring soon' },
   { href: '/admin/autopay', label: 'AutoPay', icon: '🔁', desc: 'Monthly mandates' },

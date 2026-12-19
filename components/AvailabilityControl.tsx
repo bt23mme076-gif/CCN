@@ -29,13 +29,13 @@ function Toggle({ on, onClick, disabled, label }: { on: boolean; onClick: () => 
   );
 }
 
-// One "Online recharge" card on the admin Pending page:
+// One "Online recharge" card, on the admin Online Recharge page:
 // - top: is online recharge open right now, plus "I'm available" / "Close now"
 // - middle: per-MSO pause switches (RechargePauseControl)
 // - Settings (folded): the Telegram availability check, hours, closed message, Telegram setup
 // The Telegram bot asks the admin; a "haan" keeps recharge open for the chosen
 // hours, silence closes it.
-export default function AvailabilityControl() {
+export default function AvailabilityControl({ settingsOpen = false }: { settingsOpen?: boolean }) {
   const [s, setS] = useState<State | null>(null);
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -123,7 +123,7 @@ export default function AvailabilityControl() {
 
       {/* Settings, folded away */}
       {s && (
-        <details className="group mt-4 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+        <details open={settingsOpen} className="group mt-4 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
           <summary className="cursor-pointer select-none list-none flex items-center justify-between text-xs font-semibold text-gray-400 hover:text-gray-200">
             <span>⚙️ Settings &amp; Telegram</span>
             <span className="transition-transform group-open:rotate-180">▾</span>

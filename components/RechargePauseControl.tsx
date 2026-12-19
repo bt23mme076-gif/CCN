@@ -6,7 +6,7 @@ interface MsoPause { id: string; name: string; paused: boolean; message: string 
 
 // Admin switch per MSO: pause customer recharges for that MSO while its own
 // portal is down (other MSOs keep working). Rendered as a compact row inside
-// the "Online recharge" card on the admin Pending page (AvailabilityControl).
+// the "Online recharge" card on the admin Online Recharge page (AvailabilityControl).
 export default function RechargePauseControl() {
   const [msos, setMsos] = useState<MsoPause[]>([]);
   const [saving, setSaving] = useState<string | null>(null);
