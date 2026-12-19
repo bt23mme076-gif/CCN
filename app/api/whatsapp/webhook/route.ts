@@ -22,15 +22,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Bad signature' }, { status: 401 });
   }
 
-  let body: { entry?: { changes?: { value?: { messages?: InboundMessage[] } }[] }[] };
+  let body: { entry?: { changes?: { value?: { messages?: InboundMessage[]; statuses?: { status?: string; errors?: unknown }[] } }[] }[] };
   try {
     body = JSON.parse(raw);
   } catch {
     return NextResponse.json({ ok: true });
   }
 
-  // Delivery/read receipts arrive here too (value.statuses) — ignored.
-  const messages = (body.entry ?? []).flatMap((e) => (e.changes ?? []).flatMap((c) => c.value?.messages ?? []));
+  const changes = (body.entry ?? []).flatMap((e) => e.changes ?? []);
+  // Delivery/read receipts arrive here too (value.statuses). Meta accepts a reply and only reports a failed delivery here.
+  for (const s of changes.flatMap((c) => c.value?.statuses ?? [])) {
+    if (s.status === 'failed') console.error('WhatsApp delivery failed:', JSON.stringify(s.errors));
+  }
+  const messages = changes.flatMap((c) => c.value?.messages ?? []);
   for (const message of messages) {
     try {
       await handleWhatsAppMessage(message);
