@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatDateTime, getInitials, formatDateDMY, formatDisplayEndDate } from '@/lib/utils';
 import StatusBadge from '@/components/StatusBadge';
-import RechargePauseControl from '@/components/RechargePauseControl';
 import AvailabilityControl from '@/components/AvailabilityControl';
 import PaymentProofView, { type ProofSummary } from '@/components/PaymentProofView';
 
@@ -355,7 +354,6 @@ export default function PendingActivationsPage() {
       </div>
 
       <AvailabilityControl />
-      <RechargePauseControl />
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4">
