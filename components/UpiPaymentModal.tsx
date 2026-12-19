@@ -42,6 +42,43 @@ async function compressScreenshot(file: File): Promise<string> {
   }
 }
 
+// A large, clean QR card (amount + UPI ID) that UPI apps can scan from the gallery.
+// The on-screen QR is small (240px, thin margin) and many apps fail to read it from a photo.
+async function buildQrCard(upiLink: string, amountText: string, upiId: string): Promise<Blob> {
+  const W = 720, H = 1000, Q = 600;
+  const qr = document.createElement('canvas');
+  await QRCode.toCanvas(qr, upiLink, { width: Q, margin: 4, errorCorrectionLevel: 'M' });
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not create the QR image');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#555555';
+  ctx.font = '600 30px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+  ctx.fillText('Scan with any UPI app', W / 2, 70);
+  ctx.fillStyle = '#111111';
+  ctx.font = '800 64px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+  ctx.fillText(amountText, W / 2, 150);
+  ctx.drawImage(qr, (W - Q) / 2, 190, Q, Q);
+  if (upiId) {
+    ctx.fillStyle = '#333333';
+    ctx.font = '600 30px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillText(upiId, W / 2, 850);
+  }
+  ctx.fillStyle = '#777777';
+  ctx.font = '500 24px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+  ctx.fillText(`Pay exactly ${amountText}`, W / 2, 910);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not create the QR image'))), 'image/png'));
+}
+
+const isIOS = () =>
+  typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
 export default function UpiPaymentModal({
   upiLink,
   amount,
@@ -58,6 +95,8 @@ export default function UpiPaymentModal({
   const [screenshot, setScreenshot] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [utr, setUtr] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveHint, setSaveHint] = useState(false);
 
   const handleScreenshot = async (file: File | undefined) => {
     if (!file) return;
@@ -85,6 +124,41 @@ export default function UpiPaymentModal({
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard API unavailable — nothing we can do silently.
+    }
+  };
+
+  // iPhone: the share sheet's "Save Image" puts it in Photos (a download lands in Files).
+  // Elsewhere: a normal PNG download; if the browser ignores it (in-app browsers), the hint
+  // below tells them to long-press the QR instead.
+  const handleSaveQr = async () => {
+    setSaving(true);
+    setSaveHint(false);
+    const amountText = formatCurrency(amount);
+    const fileName = `upi-qr-${amountText.replace(/[^\d.]/g, '')}.png`;
+    try {
+      const blob = await buildQrCard(upiLink, amountText, upiId);
+      const file = new File([blob], fileName, { type: 'image/png' });
+      if (isIOS() && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'UPI QR Code' });
+          return;
+        } catch (e) {
+          if (e instanceof DOMException && e.name === 'AbortError') return; // they closed the sheet
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setSaveHint(true);
+    } catch {
+      setSaveHint(true);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -152,11 +226,19 @@ export default function UpiPaymentModal({
       )}
 
       {qrDataUrl && (
-        <a href={qrDataUrl} download="upi-qr-code.png"
-          className="block w-full text-center mb-4 text-sm font-semibold py-2.5 rounded-xl text-gray-200 hover:bg-white/5 transition-colors"
-          style={{ border: '1px solid rgba(255,255,255,0.14)' }}>
-          ⬇ Download QR Code
-        </a>
+        <div className="mb-4">
+          <button type="button" onClick={handleSaveQr} disabled={saving}
+            className="block w-full text-center text-sm font-semibold py-2.5 rounded-xl text-gray-200 hover:bg-white/5 transition-colors disabled:opacity-60"
+            style={{ border: '1px solid rgba(255,255,255,0.14)' }}>
+            {saving ? 'Saving…' : '⬇ Save QR to Gallery'}
+          </button>
+          {saveHint && (
+            <p className="mt-2 text-xs leading-relaxed text-gray-400 text-center">
+              Check your Downloads folder. Not in your gallery? Press and hold the QR above and choose
+              <span className="font-semibold text-gray-200"> Save image</span>, or copy the UPI ID to pay.
+            </p>
+          )}
+        </div>
       )}
 
       <div className="rounded-xl px-3.5 py-3 mb-4 text-xs leading-relaxed text-gray-300"
