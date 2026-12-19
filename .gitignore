@@ -41,3 +41,6 @@ drizzle/
 
 # TLS certs for self-hosted deploy — never commit private keys
 /certs/
+
+# OBS stream overlays - kept on this computer only, never pushed to the public repo
+/obs-overlay/
