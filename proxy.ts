@@ -5,11 +5,12 @@ import type { NextRequest } from 'next/server';
 // ccn.atyant.in       → 'ccn'
 // op2.atyant.in       → 'op2'
 // localhost           → 'ccn'  (dev fallback)
+// www.ccnlive.in      → 'ccn'  (www is not an operator)
 function extractSubdomain(hostname: string): string {
   const host = hostname.split(':')[0]; // strip port
   const parts = host.split('.');
   // If only one segment (e.g. 'localhost') or a raw IP, fall back to ccn.
-  if (parts.length <= 2) return process.env.DEFAULT_OPERATOR_SUBDOMAIN ?? 'ccn';
+  if (parts.length <= 2 || parts[0] === 'www') return process.env.DEFAULT_OPERATOR_SUBDOMAIN ?? 'ccn';
   return parts[0];
 }
 

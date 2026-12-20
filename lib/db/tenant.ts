@@ -25,7 +25,7 @@ export interface Operator {
 function extractSubdomain(hostname: string): string {
   const host = hostname.split(':')[0]; // strip port
   const parts = host.split('.');
-  if (parts.length <= 2) return process.env.DEFAULT_OPERATOR_SUBDOMAIN ?? 'ccn';
+  if (parts.length <= 2 || parts[0] === 'www') return process.env.DEFAULT_OPERATOR_SUBDOMAIN ?? 'ccn';
   return parts[0];
 }
 
