@@ -29,10 +29,27 @@ export async function GET(request: NextRequest) {
     }
     const state = await getAvailability(admin.operatorId);
 
+    // Telegram doesn't follow redirects, so a webhook left on an old domain
+    // looks registered but never delivers. A different host is only fine
+    // (another operator's domain) while Telegram reports no delivery error.
     let webhookConnected = false;
+    let webhookHost: string | null = null;
+    let webhookError: { message: string; at: string | null } | null = null;
     if (isTelegramConfigured()) {
-      const info = await telegramApi<{ url?: string }>('getWebhookInfo', {});
-      webhookConnected = Boolean(info?.result?.url?.endsWith('/api/telegram/webhook'));
+      const info = await telegramApi<{ url?: string; last_error_message?: string; last_error_date?: number }>('getWebhookInfo', {});
+      const hook = info?.result;
+      if (hook?.url && URL.canParse(hook.url)) {
+        const url = new URL(hook.url);
+        webhookHost = url.host;
+        webhookConnected = url.pathname === '/api/telegram/webhook'
+          && (url.host === request.nextUrl.host || !hook.last_error_message);
+      }
+      if (hook?.last_error_message) {
+        webhookError = {
+          message: hook.last_error_message,
+          at: hook.last_error_date ? new Date(hook.last_error_date * 1000).toISOString() : null,
+        };
+      }
     }
 
     return NextResponse.json({
@@ -44,6 +61,8 @@ export async function GET(request: NextRequest) {
       leaseMinutes: state.leaseMinutes,
       telegramConfigured: isTelegramConfigured(),
       webhookConnected,
+      webhookHost,
+      webhookError,
       origin: request.nextUrl.origin,
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {

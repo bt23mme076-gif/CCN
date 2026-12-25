@@ -12,6 +12,8 @@ interface State {
   leaseMinutes: number;
   telegramConfigured: boolean;
   webhookConnected: boolean;
+  webhookHost: string | null;
+  webhookError: { message: string; at: string | null } | null;
 }
 
 const HOURS = [1, 2, 3, 4, 6, 8, 12];
@@ -167,8 +169,22 @@ export default function AvailabilityControl({ settingsOpen = false }: { settings
                   ) : (
                     <>
                       <p className={`text-xs font-semibold ${s.webhookConnected ? 'text-green-400' : 'text-yellow-300'}`}>
-                        {s.webhookConnected ? '✅ Telegram replies connected' : '⚠️ Telegram replies not connected yet'}
+                        {s.webhookConnected
+                          ? '✅ Telegram replies connected'
+                          : s.webhookHost
+                            ? '⚠️ Telegram replies are not reaching this website. Tap Connect replies.'
+                            : '⚠️ Telegram replies not connected yet'}
                       </p>
+                      {s.webhookHost && (
+                        <p className="text-[11px] text-gray-400 break-words">Replies go to: {s.webhookHost}</p>
+                      )}
+                      {s.webhookError && (
+                        <p className="text-[11px] text-gray-400 break-words">
+                          Last Telegram error{s.webhookError.at
+                            ? ` (${new Date(s.webhookError.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })})`
+                            : ''}: {s.webhookError.message}
+                        </p>
+                      )}
                       <div className="flex flex-wrap gap-2">
                         <button onClick={() => call('connect', 'POST', { action: 'connect' }, 'Telegram replies connected')} disabled={busy !== null}
                           className={smallBtn} style={smallBtnStyle}>
