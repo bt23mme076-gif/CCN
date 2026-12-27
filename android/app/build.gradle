@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The signing key is kept outside this (public) repo. Pass its location with
+// -PsigningFile=C:/path/signing.properties; updates must use the same key.
+def signing = new Properties()
+if (project.hasProperty('signingFile')) {
+    file(project.property('signingFile')).withInputStream { signing.load(it) }
+}
+if (project.hasProperty('outDir')) {
+    layout.buildDirectory = file(project.property('outDir'))
+}
+
+android {
+    namespace 'in.ccnlive.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'in.ccnlive.app'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        release {
+            if (!signing.isEmpty()) {
+                storeFile file(signing.storeFile)
+                storePassword signing.storePassword
+                keyAlias signing.keyAlias
+                keyPassword signing.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (!signing.isEmpty()) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

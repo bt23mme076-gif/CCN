@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.ccnlive.app",
+      "sha256_cert_fingerprints": ["C5:A7:E6:7F:54:59:B5:68:39:60:E5:01:7C:5F:8E:2C:BC:0B:FF:EB:A2:D2:EE:A4:AF:1D:82:3D:D8:E9:DA:85"]
+    }
+  }
+]

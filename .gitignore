@@ -44,3 +44,6 @@ drizzle/
 
 # OBS stream overlays - kept on this computer only, never pushed to the public repo
 /obs-overlay/
+
+# built Android app (source is in /android)
+/CCN-app.apk
