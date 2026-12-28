@@ -12,6 +12,7 @@ import AccessoryCard from '@/components/AccessoryCard';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import ContactSection from '@/components/ContactSection';
 import AlacartePaymentModal from '@/components/AlacartePaymentModal';
+import AppDownload from '@/components/AppDownload';
 import SponsorSlideshow from '@/components/SponsorSlideshow';
 import QuickRechargeModal from '@/components/QuickRechargeModal';
 import UpiPaymentModal from '@/components/UpiPaymentModal';
@@ -388,6 +389,10 @@ export default function HomePage() {
               )}
             </div>
           )}
+
+          <div className="animate-fadeInUp-delay-3 mt-5 flex justify-center">
+            <AppDownload className="w-full sm:w-auto" />
+          </div>
 
           {/* Trust indicators */}
           <div className="animate-fadeInUp-delay-3 mt-10 sm:mt-14 flex flex-wrap justify-center gap-6 sm:gap-10 text-sm text-gray-400">
