@@ -46,4 +46,4 @@ drizzle/
 /obs-overlay/
 
 # built Android app (source is in /android)
-/CCN-app.apk
+/CCN-app*.apk
