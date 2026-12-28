@@ -12,7 +12,7 @@ import AccessoryCard from '@/components/AccessoryCard';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import ContactSection from '@/components/ContactSection';
 import AlacartePaymentModal from '@/components/AlacartePaymentModal';
-import AppDownload, { AppDownloadPopup } from '@/components/AppDownload';
+import InstallApp, { InstallAppPopup } from '@/components/InstallApp';
 import SponsorSlideshow from '@/components/SponsorSlideshow';
 import QuickRechargeModal from '@/components/QuickRechargeModal';
 import UpiPaymentModal from '@/components/UpiPaymentModal';
@@ -391,7 +391,7 @@ export default function HomePage() {
           )}
 
           <div className="animate-fadeInUp-delay-3 mt-5 flex justify-center">
-            <AppDownload className="w-full sm:w-auto" />
+            <InstallApp className="w-full sm:w-auto" />
           </div>
 
           {/* Trust indicators */}
@@ -1033,7 +1033,7 @@ export default function HomePage() {
       <WhatsAppButton />
 
       {/* Before the payment modals, so they open on top of it */}
-      <AppDownloadPopup />
+      <InstallAppPopup />
 
       {fastPaymentFailed && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90vw] max-w-sm rounded-2xl shadow-2xl overflow-hidden"

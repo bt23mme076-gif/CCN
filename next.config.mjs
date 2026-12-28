@@ -4,9 +4,16 @@ const nextConfig = {
   // It breaks Vercel's own build/tracing pipeline, so skip it there.
   ...(process.env.VERCEL ? {} : { output: 'standalone' }),
   poweredByHeader: false,
+  // Next streams metadata into <body> by default. Chrome ignores a manifest link
+  // there, so the app could not be installed. This keeps it in <head> for everyone.
+  htmlLimitedBots: /.*/,
   // instrumentation.ts is picked up automatically since Next 15 — the old
   // experimental.instrumentationHook flag was removed.
   serverExternalPackages: ['web-push'],
+  async redirects() {
+    // Old APK link shared with customers; the app now installs from the homepage.
+    return [{ source: '/ccn-app.apk', destination: '/', permanent: false }];
+  },
   async headers() {
     return [
       {
@@ -14,13 +21,6 @@ const nextConfig = {
         headers: [
           { key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate, proxy-revalidate' },
           { key: 'Pragma', value: 'no-cache' },
-        ],
-      },
-      {
-        source: '/ccn-app.apk',
-        headers: [
-          { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
-          { key: 'Content-Disposition', value: 'attachment; filename="CCN-App.apk"' },
         ],
       },
       {
